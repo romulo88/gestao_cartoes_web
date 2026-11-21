@@ -17,7 +17,7 @@ import {
   pagarMovimento,
   TipoMovimento,
 } from "@/lib/api";
-import { brl, dataBr, diaMes, mesAtual, mesCurto } from "@/lib/format";
+import { brl, dataBr, diaMes, hojeIso, mesAtual, mesCurto } from "@/lib/format";
 import { useDadosBase } from "@/lib/use-dados-base";
 import { useSessaoObrigatoria } from "@/lib/use-sessao";
 
@@ -81,7 +81,10 @@ export default function OrcamentoPage() {
         </button>
         <span className={`shrink-0 text-right ${receita ? "text-emerald-700" : "text-slate-900"}`}>{brl(m.valor)}</span>
         <span className="w-16 shrink-0 text-right sm:w-28">
-          {m.situacao === "PAGO" ? (
+          {m.situacao === "PAGO" && m.recorrenteId == null ? (
+            // Avulso: entrou na própria data; para mudar, edita ou exclui (toque na descrição).
+            <ChipSituacao situacao="PAGO" pagoEm={m.pagoEm} receita={receita} />
+          ) : m.situacao === "PAGO" ? (
             <button
               title="Desfazer o pagamento"
               onClick={() => desfazer(() => desfazerPagamentoMovimento(m.id), `Desfazer o ${receita ? "recebimento" : "pagamento"} de "${m.descricao}"?`)}
@@ -251,7 +254,8 @@ export default function OrcamentoPage() {
             )}
             {secao(
               "Despesas",
-              dados.despesas.filter((d) => d.pagoEm).reduce((s, d) => s + d.valor, 0),
+              // Agendado (data futura) ainda não saiu - igual ao realizado das receitas no backend.
+              dados.despesas.filter((d) => d.pagoEm && d.pagoEm <= hojeIso()).reduce((s, d) => s + d.valor, 0),
               dados.despesas.reduce((s, d) => s + d.valor, 0),
               "Nenhuma despesa de conta neste mês (aluguel, luz, escola...).",
               dados.despesas.map(linhaMovimento),

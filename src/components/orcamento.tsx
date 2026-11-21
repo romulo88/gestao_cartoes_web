@@ -29,6 +29,14 @@ export function ChipSituacao({ situacao, pagoEm, receita }: { situacao: Situacao
     ANTERIOR: { classe: "bg-slate-100 text-slate-500", texto: "Venceu" },
   };
   const s = estilos[situacao];
+  if (situacao === "PAGO" && pagoEm && pagoEm > hojeIso()) {
+    // Avulso com data futura: ainda não entrou no saldo.
+    return (
+      <span className="inline-flex whitespace-nowrap rounded-full bg-blue-50 px-2 py-0.5 text-xs text-blue-700">
+        ◷ <span className="ml-1 hidden sm:inline">Agendado</span>&nbsp;{diaMes(pagoEm)}
+      </span>
+    );
+  }
   if (situacao === "PAGO" && pagoEm) {
     // No celular só "✓ 05/11": a palavra roubava a largura da descrição.
     return (
@@ -206,8 +214,8 @@ export function ModalTransferir({ contas, onFechar, onSalvo }: { contas: Conta[]
 }
 
 /**
- * Nova receita/despesa (ou edição). Na criação: "Já paguei" (Pix/débito nasce pago) e
- * "Repetir todo mês" (vira conta fixa, que gera este mês e os próximos).
+ * Nova receita/despesa (ou edição). Avulsa entra no saldo na própria data (data futura =
+ * agendada); "Repetir todo mês" vira conta fixa, cujos meses esperam o "Paguei"/"Recebi".
  */
 export function FormMovimento({
   tipo,
@@ -237,9 +245,10 @@ export function FormMovimento({
   const [vencimento, setVencimento] = useState(movimento?.vencimento ?? (hoje.startsWith(mesSugerido) ? hoje : `${mesSugerido}-01`));
   const [categoriaId, setCategoriaId] = useState<number | "">(movimento?.categoria?.id ?? "");
   const [contaId, setContaId] = useState<number | "">(movimento?.conta?.id ?? padrao);
-  const [jaPago, setJaPago] = useState(!!movimento?.pagoEm);
-  const [pagoEm, setPagoEm] = useState(movimento?.pagoEm ?? hoje);
   const [repetir, setRepetir] = useState(false);
+  // Avulso (Pix, débito, depósito) entra no saldo na própria data - sem "Paguei"/"Recebi".
+  // Só conta fixa (nova com "Repetir" ou um mês dela) tem vencimento e espera a confirmação.
+  const avulso = movimento ? movimento.recorrenteId == null : !repetir;
   const [observacao, setObservacao] = useState(movimento?.observacao ?? "");
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
@@ -248,7 +257,7 @@ export function FormMovimento({
     e.preventDefault();
     const v = lerValor(valor);
     if (!v || v <= 0) return setErro("Informe um valor válido.");
-    if (jaPago && contaId === "") return setErro("Escolha a conta (ou cadastre uma em Contas).");
+    if (avulso && contaId === "") return setErro("Escolha a conta (ou cadastre uma em Contas).");
     setSalvando(true);
     setErro(null);
     try {
@@ -273,7 +282,8 @@ export function FormMovimento({
           valor: v,
           vencimento,
           contaId: contaId === "" ? null : contaId,
-          pagoEm: jaPago ? pagoEm : null,
+          // Avulso: o backend usa a própria data. Mês de conta fixa: mantém o que estava.
+          pagoEm: avulso ? vencimento : (movimento?.pagoEm ?? null),
           observacao: observacao.trim() || null,
         };
         if (movimento) await atualizarMovimento(movimento.id, req);
@@ -318,7 +328,7 @@ export function FormMovimento({
           <Campo label="Valor (R$)">
             <Input value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" placeholder="0,00" required />
           </Campo>
-          <Campo label="Vencimento">
+          <Campo label={avulso ? "Data" : "Vencimento"}>
             <Input type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} required />
           </Campo>
         </div>
@@ -345,15 +355,15 @@ export function FormMovimento({
             Repetir todo mês (conta fixa, no dia {Number(vencimento.slice(8, 10)) || "do vencimento"})
           </label>
         )}
-        {!repetir && (
-          <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 text-sm text-slate-700">
-              <input type="checkbox" checked={jaPago} onChange={(e) => setJaPago(e.target.checked)} className="h-4 w-4 accent-slate-900" />
-              {receita ? "Já recebi" : "Já paguei"} (Pix, débito)
-            </label>
-            {jaPago && <Input type="date" value={pagoEm} onChange={(e) => setPagoEm(e.target.value)} className="!w-auto !py-1.5" aria-label="Data do pagamento" />}
-          </div>
-        )}
+        <p className="text-xs text-slate-500">
+          {avulso
+            ? vencimento > hoje
+              ? `Agendado: entra no saldo da conta em ${dataBr(vencimento)}.`
+              : receita
+                ? "Entra no saldo da conta na hora."
+                : "Sai do saldo da conta na hora."
+            : `Fica pendente até você marcar “${receita ? "Recebi" : "Paguei"}” no dia.`}
+        </p>
         {!repetir && (
           <Campo label="Observação (opcional)">
             <Input value={observacao} onChange={(e) => setObservacao(e.target.value)} maxLength={500} />
