@@ -15,7 +15,7 @@ import {
   sugerirCategoria,
 } from "@/lib/api";
 import { brl, diaMes, hojeIso, lerValor, mesCurto, somarMeses, valorParaInput } from "@/lib/format";
-import { Button, Campo, Erro, Input, Modal, Select } from "@/components/ui";
+import { Button, Campo, Erro, Input, InputValor, Modal, Select } from "@/components/ui";
 import { SeletorCategoria } from "@/components/seletor-categoria";
 
 /** Modal de lançar/editar compra. Mostra, antes de salvar, em qual fatura cai a 1ª parcela
@@ -152,7 +152,7 @@ export function FormCompra({
           </Campo>
           <div className="grid grid-cols-2 gap-3">
             <Campo label="Valor total (R$)">
-              <Input value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" placeholder="0,00" required />
+              <InputValor value={valor} onChange={setValor} required />
             </Campo>
             <Campo label="Parcelas" dica={valorParcela && qtd > 1 ? `${qtd}x de ${brl(valorParcela)}` : undefined}>
               <Input type="number" min={1} max={72} value={parcelas} onChange={(e) => setParcelas(e.target.value)} required />

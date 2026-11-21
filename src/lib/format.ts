@@ -61,7 +61,21 @@ export function lerValor(texto: string): number | null {
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : null;
 }
 
-/** 1234.5 -> "1234,50" (para preencher input de edição). */
+/** 1234.5 -> "1.234,50" (mesmo formato da máscara do `InputValor`). */
 export function valorParaInput(n: number | null | undefined): string {
-  return n == null ? "" : n.toFixed(2).replace(".", ",");
+  if (n == null) return "";
+  return mascararValor(String(Math.round(Math.abs(n) * 100)), n < 0);
+}
+
+/**
+ * Máscara de dinheiro "da direita para a esquerda" (como na maquininha e nos apps de banco):
+ * só dígitos contam, os dois últimos são os centavos. "2" -> "0,02", "2500" -> "25,00",
+ * "123456" -> "1.234,56". Sem dígitos -> "" (campo opcional fica vazio) ou "-".
+ */
+export function mascararValor(texto: string, negativo = false): string {
+  const digitos = texto.replace(/\D/g, "").replace(/^0+/, "").slice(0, 12);
+  if (!digitos) return negativo ? "-" : ""; // guarda o sinal escolhido antes de digitar
+  const centavos = digitos.padStart(3, "0");
+  const inteiro = centavos.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `${negativo ? "-" : ""}${inteiro},${centavos.slice(-2)}`;
 }

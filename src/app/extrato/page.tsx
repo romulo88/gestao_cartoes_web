@@ -5,7 +5,7 @@ import Link from "next/link";
 import { AppShell, Titulo } from "@/components/app-shell";
 import { NOME_TIPO_CONTA, ValorComSinal } from "@/components/orcamento";
 import { SeletorMes } from "@/components/seletor-mes";
-import { Bolinha, Button, Campo, Cartao, Erro, Input, Modal } from "@/components/ui";
+import { Bolinha, Button, Campo, Cartao, Erro, Input, InputValor, Modal } from "@/components/ui";
 import { ajustarSaldo, excluirAjuste, excluirTransferencia, Extrato, extratoConta, LinhaExtrato } from "@/lib/api";
 import { brl, dataBr, hojeIso, lerValor, mesAtual, valorParaInput } from "@/lib/format";
 import { useSessaoObrigatoria } from "@/lib/use-sessao";
@@ -207,7 +207,7 @@ function ModalAjuste({
         </p>
         <div className="grid grid-cols-2 gap-3">
           <Campo label="Saldo no banco (R$)">
-            <Input value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" required autoFocus />
+            <InputValor value={valor} onChange={setValor} permitirNegativo required autoFocus />
           </Campo>
           <Campo label="No fim do dia">
             <Input type="date" value={data} onChange={(e) => setData(e.target.value)} required />

@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { AppShell, Titulo } from "@/components/app-shell";
-import { Bolinha, Button, Campo, Cartao, Erro, Input, Modal, Select } from "@/components/ui";
+import { Bolinha, Button, Campo, Cartao, Erro, Input, InputValor, Modal, Select } from "@/components/ui";
 import {
   atualizarRecorrencia,
   Cartao as CartaoT,
@@ -234,7 +234,7 @@ function FormRecorrencia({
           </Campo>
           <div className="grid grid-cols-2 gap-3">
             <Campo label="Valor de cada cobrança (R$)">
-              <Input value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" placeholder="0,00" required />
+              <InputValor value={valor} onChange={setValor} required />
             </Campo>
             <Campo label="Repete">
               <Select value={periodicidade} onChange={(e) => setPeriodicidade(e.target.value as Periodicidade)}>

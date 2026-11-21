@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { AppShell, Titulo } from "@/components/app-shell";
-import { Bolinha, Button, Campo, Cartao, EscolhaCor, Erro, Input, Modal, proximaCor, Select } from "@/components/ui";
+import { Bolinha, Button, Campo, Cartao, EscolhaCor, Erro, Input, InputValor, Modal, proximaCor, Select } from "@/components/ui";
 import { atualizarCategoria, Categoria, criarCategoria, excluirCategoria, listarCategorias, TipoCategoria } from "@/lib/api";
 import { brl, lerValor, valorParaInput } from "@/lib/format";
 import { useSessaoObrigatoria } from "@/lib/use-sessao";
@@ -125,7 +125,7 @@ export default function CategoriasPage() {
           </Campo>
           {tipo === "DESPESA" && (
             <Campo label="Limite mensal (opcional)">
-              <Input value={limite} onChange={(e) => setLimite(e.target.value)} inputMode="decimal" placeholder="0,00" />
+              <InputValor value={limite} onChange={setLimite} />
             </Campo>
           )}
           <Campo label="Cor">

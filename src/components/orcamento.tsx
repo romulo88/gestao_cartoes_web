@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { SeletorCategoria } from "@/components/seletor-categoria";
-import { Button, Campo, Erro, Input, Modal, Select } from "@/components/ui";
+import { Button, Campo, Erro, Input, InputValor, Modal, Select } from "@/components/ui";
 import {
   atualizarMovimento,
   Categoria,
@@ -125,7 +125,7 @@ export function ModalPagar({
               <Input type="date" value={data} onChange={(e) => setData(e.target.value)} required />
             </Campo>
             <Campo label="Valor (R$)">
-              <Input value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" required />
+              <InputValor value={valor} onChange={setValor} required />
             </Campo>
           </div>
           <Campo label="Conta">
@@ -189,7 +189,7 @@ export function ModalTransferir({ contas, onFechar, onSalvo }: { contas: Conta[]
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Campo label="Valor (R$)">
-              <Input value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" placeholder="0,00" required autoFocus />
+              <InputValor value={valor} onChange={setValor} required autoFocus />
             </Campo>
             <Campo label="Data">
               <Input type="date" value={data} onChange={(e) => setData(e.target.value)} required />
@@ -326,7 +326,7 @@ export function FormMovimento({
         </Campo>
         <div className="grid grid-cols-2 gap-3">
           <Campo label="Valor (R$)">
-            <Input value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" placeholder="0,00" required />
+            <InputValor value={valor} onChange={setValor} required />
           </Campo>
           <Campo label={avulso ? "Data" : "Vencimento"}>
             <Input type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} required />

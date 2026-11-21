@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { AppShell, Titulo } from "@/components/app-shell";
 import { ModalTransferir, NOME_TIPO_CONTA } from "@/components/orcamento";
-import { Bolinha, Button, Campo, Cartao, EscolhaCor, Erro, Input, Modal, proximaCor, Select } from "@/components/ui";
+import { Bolinha, Button, Campo, Cartao, EscolhaCor, Erro, Input, InputValor, Modal, proximaCor, Select } from "@/components/ui";
 import { atualizarConta, Conta, ContaRequest, criarConta, excluirConta, listarContas, TipoConta } from "@/lib/api";
 import { brl, dataBr, hojeIso, lerValor, valorParaInput } from "@/lib/format";
 import { useSessaoObrigatoria } from "@/lib/use-sessao";
@@ -199,8 +199,8 @@ export default function ContasPage() {
               </Campo>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <Campo label="Saldo inicial (R$)" dica="Negativo: -150,00">
-                <Input value={form.saldoInicial} onChange={(e) => set("saldoInicial", e.target.value)} inputMode="decimal" placeholder="0,00" required />
+              <Campo label="Saldo inicial (R$)" dica="Negativo: toque no +">
+                <InputValor value={form.saldoInicial} onChange={(v) => set("saldoInicial", v)} permitirNegativo required />
               </Campo>
               <Campo label="Saldo em" dica="O que vier antes não conta">
                 <Input type="date" value={form.dataSaldoInicial} onChange={(e) => set("dataSaldoInicial", e.target.value)} required />

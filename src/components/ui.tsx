@@ -1,4 +1,5 @@
 import { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import { mascararValor } from "@/lib/format";
 
 /** Mesmo padrão visual do Commander: campo preenchido slate-100, sem borda. */
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
@@ -14,6 +15,62 @@ export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
         .filter(Boolean)
         .join(" ")}
     />
+  );
+}
+
+/**
+ * Campo de dinheiro com máscara: digita só números e os centavos se ajeitam sozinhos
+ * ("2500" vira "25,00"), com "R$" na frente e teclado numérico no celular. O valor continua
+ * texto ("1.234,56"), lido com `lerValor`. `permitirNegativo`: botão +/− (o teclado numérico
+ * do celular não tem o sinal; digitar "-" também troca).
+ */
+export function InputValor({
+  value,
+  onChange,
+  permitirNegativo = false,
+  className,
+  ...rest
+}: Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type" | "inputMode"> & {
+  value: string;
+  onChange: (valor: string) => void;
+  permitirNegativo?: boolean;
+}) {
+  const negativo = permitirNegativo && value.startsWith("-");
+  return (
+    <div className="relative">
+      {permitirNegativo && (
+        <button
+          type="button"
+          onClick={() => onChange(mascararValor(value, !negativo))}
+          title={negativo ? "Valor negativo (toque para positivo)" : "Valor positivo (toque para negativo)"}
+          aria-label={negativo ? "Tornar positivo" : "Tornar negativo"}
+          className={`absolute inset-y-1.5 left-1.5 w-8 rounded-md text-sm font-semibold ${
+            negativo ? "bg-red-100 text-red-700" : "bg-white text-slate-500"
+          }`}
+        >
+          {negativo ? "−" : "+"}
+        </button>
+      )}
+      <span
+        className={`pointer-events-none absolute inset-y-0 flex items-center text-sm text-slate-400 ${permitirNegativo ? "left-11" : "left-4"}`}
+      >
+        R$
+      </span>
+      <Input
+        placeholder="0,00"
+        {...rest}
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        value={value}
+        onChange={(e) => {
+          // Quantidade ímpar de "-" = negativo: digitar "-" troca o sinal, apagar o "-" tira.
+          const tracos = (e.target.value.match(/-/g) ?? []).length;
+          onChange(mascararValor(e.target.value, permitirNegativo && tracos % 2 === 1));
+        }}
+        className={[permitirNegativo ? "!pl-[4.5rem]" : "!pl-11", "tabular-nums", className].filter(Boolean).join(" ")}
+      />
+    </div>
   );
 }
 

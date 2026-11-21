@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { AppShell, Titulo } from "@/components/app-shell";
-import { Bolinha, Button, Campo, Cartao, EscolhaCor, Erro, Input, Modal, proximaCor, Select } from "@/components/ui";
+import { Bolinha, Button, Campo, Cartao, EscolhaCor, Erro, Input, InputValor, Modal, proximaCor, Select } from "@/components/ui";
 import { atualizarCartao, Cartao as CartaoT, CartaoRequest, Conta, criarCartao, excluirCartao, listarCartoes, listarContas } from "@/lib/api";
 import { brl, lerValor, valorParaInput } from "@/lib/format";
 import { useSessaoObrigatoria } from "@/lib/use-sessao";
@@ -177,7 +177,7 @@ export default function CartoesPage() {
               </Campo>
             </div>
             <Campo label="Limite (opcional)">
-              <Input value={form.limite} onChange={(e) => set("limite", e.target.value)} inputMode="decimal" placeholder="0,00" />
+              <InputValor value={form.limite} onChange={(v) => set("limite", v)} />
             </Campo>
             <div className="grid grid-cols-2 gap-3">
               <Campo label="Titular (opcional)" dica="De quem é o cartão">

@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { AppShell, Titulo } from "@/components/app-shell";
 import { SelectConta } from "@/components/orcamento";
 import { SeletorCategoria } from "@/components/seletor-categoria";
-import { Bolinha, Button, Campo, Cartao, Erro, Input, Modal, Select } from "@/components/ui";
+import { Bolinha, Button, Campo, Cartao, Erro, Input, InputValor, Modal, Select } from "@/components/ui";
 import {
   atualizarContaFixa,
   Categoria,
@@ -194,7 +194,7 @@ function FormContaFixa({
         </div>
         <div className="grid grid-cols-2 gap-3">
           <Campo label="Valor (R$)" dica="Valor de cada mês">
-            <Input value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" placeholder="0,00" required />
+            <InputValor value={valor} onChange={setValor} required />
           </Campo>
           <Campo label="Dia do vencimento">
             <Input type="number" min={1} max={31} value={dia} onChange={(e) => setDia(e.target.value)} required />
