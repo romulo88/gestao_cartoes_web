@@ -7,7 +7,17 @@ import { FormCompra } from "@/components/form-compra";
 import { PainelVisao } from "@/components/painel-visao";
 import { SeletorMes } from "@/components/seletor-mes";
 import { Button, Cartao, Erro } from "@/components/ui";
-import { dashboard, Dashboard, faturaAtual, faturasDoMes, FaturasDoMes } from "@/lib/api";
+import {
+  Atividade,
+  atividadesRecentes,
+  Conta,
+  dashboard,
+  Dashboard,
+  faturaAtual,
+  faturasDoMes,
+  FaturasDoMes,
+  listarContas,
+} from "@/lib/api";
 import { useDadosBase } from "@/lib/use-dados-base";
 import { useSessaoObrigatoria } from "@/lib/use-sessao";
 
@@ -21,6 +31,8 @@ export default function PainelPage() {
   const [erro, setErro] = useState<string | null>(null);
   const [formAberto, setFormAberto] = useState(false);
   const [faturas, setFaturas] = useState<FaturasDoMes | null>(null);
+  const [contas, setContas] = useState<Conta[] | null>(null);
+  const [recentes, setRecentes] = useState<Atividade[] | null>(null);
 
   useEffect(() => {
     if (!sessao) return;
@@ -44,6 +56,13 @@ export default function PainelPage() {
     faturasDoMes(mes)
       .then(setFaturas)
       .catch(() => setFaturas(null));
+    // Não dependem do mês escolhido, mas recarregam junto (ex.: depois de lançar uma compra).
+    listarContas()
+      .then(setContas)
+      .catch(() => setContas(null));
+    atividadesRecentes(7)
+      .then(setRecentes)
+      .catch(() => setRecentes(null));
   }, [mes]);
 
   useEffect(() => {
@@ -78,7 +97,16 @@ export default function PainelPage() {
         </Cartao>
       )}
 
-      {dados && <PainelVisao dados={dados} atual={atual} onEscolherMes={setMes} faturas={faturas} />}
+      {dados && (
+        <PainelVisao
+          dados={dados}
+          atual={atual}
+          onEscolherMes={setMes}
+          faturas={faturas}
+          contas={contas}
+          recentes={recentes}
+        />
+      )}
 
       <FormCompra
         key={formAberto ? "aberto" : "fechado"}

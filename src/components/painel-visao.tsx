@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { agruparPorCategoria, BarraLimite, BarrasCategorias, GraficoMeses, RoscasPorCartao } from "@/components/graficos";
 import { Bolinha, Cartao } from "@/components/ui";
-import type { Dashboard, FaturasDoMes } from "@/lib/api";
+import type { Atividade, Conta, Dashboard, FaturasDoMes } from "@/lib/api";
 import { brl, diaMes, mesCurto } from "@/lib/format";
 
 /**
@@ -16,6 +16,8 @@ export function PainelVisao({
   atual,
   onEscolherMes,
   faturas,
+  contas,
+  recentes,
   somenteLeitura = false,
 }: {
   dados: Dashboard;
@@ -23,17 +25,53 @@ export function PainelVisao({
   onEscolherMes: (mes: string) => void;
   /** Itens das faturas do mês: hint das categorias e roscas por cartão (null = sem esses extras). */
   faturas: FaturasDoMes | null;
+  /** Saldos no topo (undefined = não mostra a seção, caso do link compartilhado). */
+  contas?: Conta[] | null;
+  /** "Últimos 7 dias" (undefined = não mostra a seção, caso do link compartilhado). */
+  recentes?: Atividade[] | null;
   somenteLeitura?: boolean;
 }) {
   const itensPorCategoria = useMemo(() => (faturas ? agruparPorCategoria(faturas) : null), [faturas]);
   const variacao = dados.totalMesAnterior > 0 ? ((dados.totalMes - dados.totalMesAnterior) / dados.totalMesAnterior) * 100 : null;
-  const comLimite = dados.cartoes.filter((c) => c.limite != null);
-  const livreTotal = comLimite.reduce((s, c) => s + Math.max(0, c.limiteDisponivel ?? 0), 0);
+  const contasAtivas = (contas ?? []).filter((c) => c.ativa);
+  const saldoTotal = contasAtivas.reduce((s, c) => s + c.saldo, 0);
 
   return (
     <div className="space-y-6">
+      {/* Saldos das contas (só no painel do dono - o link compartilhado não recebe `contas`). */}
+      {contas && (
+        <Cartao>
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+            <div>
+              <p className="text-xs font-medium text-slate-500">Saldo nas contas hoje</p>
+              <p className={`mt-1 text-2xl font-semibold ${saldoTotal < 0 ? "text-red-700" : "text-slate-900"}`}>
+                {contasAtivas.length ? brl(saldoTotal) : "—"}
+              </p>
+            </div>
+            {contasAtivas.length === 0 ? (
+              <Link href="/contas" className="text-sm text-blue-600 hover:underline">
+                Cadastre suas contas para ver os saldos →
+              </Link>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {contasAtivas.map((c) => (
+                  <Link
+                    key={c.id}
+                    href={`/extrato?conta=${c.id}`}
+                    className="flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-200"
+                  >
+                    <Bolinha cor={c.cor} /> {c.nome}
+                    <span className={`font-medium ${c.saldo < 0 ? "text-red-700" : "text-slate-900"}`}>{brl(c.saldo)}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        </Cartao>
+      )}
+
       {/* Números do mês */}
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Cartao>
           <p className="text-xs font-medium text-slate-500">Faturas de {mesCurto(dados.competencia)}</p>
           <p className="mt-1 text-2xl font-semibold text-slate-900">{brl(dados.totalMes)}</p>
@@ -47,13 +85,6 @@ export function PainelVisao({
           <p className="text-xs font-medium text-slate-500">Já comprometido depois deste mês</p>
           <p className="mt-1 text-2xl font-semibold text-slate-900">{brl(dados.comprometidoFuturo)}</p>
           <p className="mt-1 text-xs text-slate-500">parcelas que ainda vão cair</p>
-        </Cartao>
-        <Cartao>
-          <p className="text-xs font-medium text-slate-500">Limite livre (todos os cartões)</p>
-          <p className="mt-1 text-2xl font-semibold text-slate-900">{comLimite.length ? brl(livreTotal) : "—"}</p>
-          <p className="mt-1 text-xs text-slate-500">
-            {comLimite.length ? "descontadas as parcelas a vencer" : somenteLeitura ? "limite não cadastrado" : "cadastre o limite nos cartões"}
-          </p>
         </Cartao>
       </div>
 
@@ -117,6 +148,8 @@ export function PainelVisao({
         </Cartao>
       </div>
 
+      {recentes && <UltimosDias itens={recentes} />}
+
       {/* Só aparece com gasto no mês (e só se os itens das faturas carregaram). */}
       {faturas && faturas.faturas.some((f) => f.itens.length > 0) && (
         <Cartao>
@@ -125,5 +158,101 @@ export function PainelVisao({
         </Cartao>
       )}
     </div>
+  );
+}
+
+const ROTULO_TIPO: Record<Atividade["tipo"], string> = {
+  COMPRA: "Compra",
+  RECEITA: "Receita",
+  DESPESA: "Despesa",
+  FATURA: "Fatura paga",
+  TRANSFERENCIA: "Transferência",
+};
+const DIAS_SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+/** Itens mostrados antes do "Ver tudo". */
+const VISIVEIS = 10;
+
+/** "Hoje", "Ontem" ou "ter, 18/11" (sem passar por fuso: a data vem como 2026-11-18). */
+function rotuloDia(iso: string): string {
+  const [a, m, d] = iso.split("-").map(Number);
+  const data = new Date(a, m - 1, d);
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  const diff = Math.round((hoje.getTime() - data.getTime()) / 86_400_000);
+  if (diff === 0) return "Hoje";
+  if (diff === 1) return "Ontem";
+  return `${DIAS_SEMANA[data.getDay()]}, ${diaMes(iso)}`;
+}
+
+/** O que aconteceu nos últimos 7 dias: compras, receitas/despesas pagas, faturas pagas e
+ * transferências, agrupado por dia. */
+function UltimosDias({ itens }: { itens: Atividade[] }) {
+  const [tudo, setTudo] = useState(false);
+  const visiveis = tudo ? itens : itens.slice(0, VISIVEIS);
+  const saiu = itens.filter((i) => i.sentido === "SAIDA").reduce((s, i) => s + i.valor, 0);
+  const entrou = itens.filter((i) => i.sentido === "ENTRADA").reduce((s, i) => s + i.valor, 0);
+
+  // Agrupa mantendo a ordem (já vem do mais recente para o mais antigo).
+  const grupos: { dia: string; itens: Atividade[] }[] = [];
+  for (const i of visiveis) {
+    const ultimo = grupos[grupos.length - 1];
+    if (ultimo?.dia === i.data) ultimo.itens.push(i);
+    else grupos.push({ dia: i.data, itens: [i] });
+  }
+
+  return (
+    <Cartao>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="text-sm font-semibold text-slate-900">Últimos 7 dias</h2>
+        {itens.length > 0 && (
+          <p className="text-xs text-slate-500">
+            saiu <strong className="text-slate-900">{brl(saiu)}</strong>
+            {entrou > 0 && (
+              <>
+                {" "}
+                · entrou <strong className="text-emerald-700">{brl(entrou)}</strong>
+              </>
+            )}
+          </p>
+        )}
+      </div>
+      {itens.length === 0 ? (
+        <p className="mt-3 text-sm text-slate-400">Nada nos últimos 7 dias.</p>
+      ) : (
+        <div className="mt-3 space-y-4">
+          {grupos.map((g) => (
+            <div key={g.dia}>
+              <p className="mb-1 text-xs font-medium text-slate-500">{rotuloDia(g.dia)}</p>
+              <ul>
+                {g.itens.map((i) => (
+                  <li key={`${i.tipo}-${i.id}`} className="flex items-center gap-3 border-t border-slate-100 py-2 text-sm">
+                    <Bolinha cor={i.cor ?? "#94a3b8"} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-slate-900">{i.descricao}</span>
+                      <span className="block truncate text-xs text-slate-500">
+                        {[ROTULO_TIPO[i.tipo], i.detalhe].filter(Boolean).join(" · ")}
+                      </span>
+                    </span>
+                    <span
+                      className={`shrink-0 text-right ${
+                        i.sentido === "ENTRADA" ? "text-emerald-700" : i.sentido === "NEUTRO" ? "text-slate-500" : "text-slate-900"
+                      }`}
+                    >
+                      {i.sentido === "ENTRADA" ? "+ " : i.sentido === "SAIDA" ? "− " : ""}
+                      {brl(i.valor)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+          {itens.length > VISIVEIS && (
+            <button onClick={() => setTudo((t) => !t)} className="text-xs text-blue-600 hover:underline">
+              {tudo ? "Mostrar menos" : `Ver tudo (${itens.length})`}
+            </button>
+          )}
+        </div>
+      )}
+    </Cartao>
   );
 }

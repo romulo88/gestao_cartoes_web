@@ -537,4 +537,17 @@ export const painelPublicoFaturas = (token: string, mes: string) =>
 export const faturaAtual = () => chamar<{ mes: string }>("/api/faturas/atual");
 
 export const faturasDoMes = (mes: string) => chamar<FaturasDoMes>(`/api/faturas${query({ mes })}`);
+/** Item de "Últimos dias" no painel. `valor` sempre positivo; `sentido` diz se entrou ou saiu. */
+export type Atividade = {
+  tipo: "COMPRA" | "RECEITA" | "DESPESA" | "FATURA" | "TRANSFERENCIA";
+  id: number;
+  data: string;
+  descricao: string;
+  detalhe: string | null;
+  valor: number;
+  sentido: "ENTRADA" | "SAIDA" | "NEUTRO";
+  cor: string | null;
+};
+export const atividadesRecentes = (dias = 7) => chamar<Atividade[]>(`/api/dashboard/recentes${query({ dias })}`);
+
 export const dashboard = (mes: string) => chamar<Dashboard>(`/api/dashboard${query({ mes })}`);
