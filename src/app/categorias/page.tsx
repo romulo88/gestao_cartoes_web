@@ -2,15 +2,17 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { AppShell, Titulo } from "@/components/app-shell";
-import { Bolinha, Button, Campo, Cartao, EscolhaCor, Erro, Input, Modal, proximaCor } from "@/components/ui";
-import { atualizarCategoria, Categoria, criarCategoria, excluirCategoria, listarCategorias } from "@/lib/api";
+import { Bolinha, Button, Campo, Cartao, EscolhaCor, Erro, Input, Modal, proximaCor, Select } from "@/components/ui";
+import { atualizarCategoria, Categoria, criarCategoria, excluirCategoria, listarCategorias, TipoCategoria } from "@/lib/api";
 import { brl, lerValor, valorParaInput } from "@/lib/format";
 import { useSessaoObrigatoria } from "@/lib/use-sessao";
 
+/** Despesa: compras de cartão, recorrências e despesas de conta. Receita: só receitas. */
 export default function CategoriasPage() {
   const sessao = useSessaoObrigatoria();
   const [lista, setLista] = useState<Categoria[] | null>(null);
   const [editando, setEditando] = useState<Categoria | "nova" | null>(null);
+  const [tipo, setTipo] = useState<TipoCategoria>("DESPESA");
   const [nome, setNome] = useState("");
   const [cor, setCor] = useState("");
   const [limite, setLimite] = useState("");
@@ -26,9 +28,10 @@ export default function CategoriasPage() {
 
   if (!sessao) return null;
 
-  function abrir(c: Categoria | "nova") {
+  function abrir(c: Categoria | "nova", tipoNova: TipoCategoria = "DESPESA") {
     setErro(null);
     setEditando(c);
+    setTipo(c === "nova" ? tipoNova : c.tipo);
     setNome(c === "nova" ? "" : c.nome);
     setCor(c === "nova" ? proximaCor((lista ?? []).map((x) => x.cor)) : c.cor);
     setLimite(c === "nova" ? "" : valorParaInput(c.limiteMensal));
@@ -37,7 +40,7 @@ export default function CategoriasPage() {
   async function salvar(e: FormEvent) {
     e.preventDefault();
     if (!editando) return;
-    const req = { nome: nome.trim(), cor, limiteMensal: limite.trim() ? lerValor(limite) : null };
+    const req = { nome: nome.trim(), cor, limiteMensal: tipo === "DESPESA" && limite.trim() ? lerValor(limite) : null, tipo };
     try {
       if (editando === "nova") await criarCategoria(req);
       else await atualizarCategoria(editando.id, req);
@@ -49,7 +52,9 @@ export default function CategoriasPage() {
   }
 
   async function excluir() {
-    if (!editando || editando === "nova" || !confirm(`Excluir a categoria ${editando.nome}? As compras dela ficam sem categoria.`)) return;
+    if (!editando || editando === "nova") return;
+    const aviso = editando.tipo === "RECEITA" ? "As receitas dela ficam sem categoria." : "As compras e despesas dela ficam sem categoria.";
+    if (!confirm(`Excluir a categoria ${editando.nome}? ${aviso}`)) return;
     try {
       await excluirCategoria(editando.id);
       setEditando(null);
@@ -59,37 +64,70 @@ export default function CategoriasPage() {
     }
   }
 
-  return (
-    <AppShell sessao={sessao}>
-      <Titulo acoes={<Button onClick={() => abrir("nova")}>+ Nova categoria</Button>}>Categorias</Titulo>
-      <p className="mb-4 text-sm text-slate-500">
-        O limite mensal é comparado com a soma das parcelas que caem em cada fatura - o painel avisa quando passa.
-      </p>
-      {lista && (
+  const secao = (t: TipoCategoria, titulo: string, dica: string) => {
+    const doTipo = (lista ?? []).filter((c) => c.tipo === t);
+    return (
+      <section className="mb-6">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-slate-900">{titulo}</h2>
+          <button onClick={() => abrir("nova", t)} className="text-xs text-blue-600 hover:underline">
+            + Nova
+          </button>
+        </div>
+        <p className="mb-3 text-xs text-slate-500">{dica}</p>
         <Cartao className="!p-0">
           <ul className="divide-y divide-slate-100">
-            {lista.map((c) => (
+            {doTipo.map((c) => (
               <li key={c.id}>
                 <button onClick={() => abrir(c)} className="flex w-full items-center justify-between gap-3 px-5 py-3 text-left hover:bg-slate-50">
                   <span className="flex items-center gap-2.5 text-sm text-slate-900">
                     <Bolinha cor={c.cor} className="h-3 w-3" /> {c.nome}
                   </span>
-                  <span className="text-sm text-slate-500">{c.limiteMensal != null ? `limite ${brl(c.limiteMensal)}/mês` : "sem limite"}</span>
+                  {t === "DESPESA" && (
+                    <span className="text-sm text-slate-500">{c.limiteMensal != null ? `limite ${brl(c.limiteMensal)}/mês` : "sem limite"}</span>
+                  )}
                 </button>
               </li>
             ))}
+            {doTipo.length === 0 && <li className="px-5 py-3 text-sm text-slate-400">Nenhuma ainda.</li>}
           </ul>
         </Cartao>
+      </section>
+    );
+  };
+
+  return (
+    <AppShell sessao={sessao}>
+      <Titulo acoes={<Button onClick={() => abrir("nova")}>+ Nova categoria</Button>}>Categorias</Titulo>
+      {lista && (
+        <div className="grid gap-x-6 lg:grid-cols-2">
+          {secao(
+            "DESPESA",
+            "Despesas",
+            "Compras de cartão e despesas de conta. O limite mensal é comparado com o que cai em cada fatura - o painel avisa quando passa.",
+          )}
+          {secao("RECEITA", "Receitas", "Salário, extras, rendimentos... Usadas só nas receitas do orçamento.")}
+        </div>
       )}
 
       <Modal titulo={editando === "nova" ? "Nova categoria" : "Editar categoria"} aberto={!!editando} onFechar={() => setEditando(null)}>
         <form onSubmit={salvar} className="space-y-4">
+          {editando === "nova" && (
+            <Campo label="Tipo">
+              <Select value={tipo} onChange={(e) => setTipo(e.target.value as TipoCategoria)}>
+                <option value="DESPESA">Despesa</option>
+                <option value="RECEITA">Receita</option>
+              </Select>
+            </Campo>
+          )}
           <Campo label="Nome">
             <Input value={nome} onChange={(e) => setNome(e.target.value)} required maxLength={60} autoFocus />
           </Campo>
-          <Campo label="Limite mensal (opcional)">
-            <Input value={limite} onChange={(e) => setLimite(e.target.value)} inputMode="decimal" placeholder="0,00" />
-          </Campo>
+          {tipo === "DESPESA" && (
+            <Campo label="Limite mensal (opcional)">
+              <Input value={limite} onChange={(e) => setLimite(e.target.value)} inputMode="decimal" placeholder="0,00" />
+            </Campo>
+          )}
           <Campo label="Cor">
             <EscolhaCor valor={cor} onChange={setCor} />
           </Campo>

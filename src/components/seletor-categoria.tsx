@@ -2,7 +2,7 @@
 
 import { KeyboardEvent, useState } from "react";
 import { Button, Input, proximaCor, Select } from "@/components/ui";
-import { Categoria, criarCategoria } from "@/lib/api";
+import { Categoria, criarCategoria, TipoCategoria } from "@/lib/api";
 
 const NOVA = "__nova";
 
@@ -15,17 +15,21 @@ const NOVA = "__nova";
  */
 export function SeletorCategoria({
   valor,
-  categorias,
+  categorias: todasDoUsuario,
+  tipo = "DESPESA",
   onChange,
   onCriada,
 }: {
   valor: number | "";
   categorias: Categoria[];
+  /** Só mostra (e só cria) categorias desse tipo. Compra de cartão = despesa. */
+  tipo?: TipoCategoria;
   /** Escolha do usuário (inclusive a categoria recém-criada). */
   onChange: (id: number | "") => void;
   /** Para o pai recarregar a lista (os outros formulários também passam a ver a nova). */
   onCriada?: (c: Categoria) => void;
 }) {
+  const categorias = todasDoUsuario.filter((c) => c.tipo === tipo);
   // Criadas aqui ficam visíveis na hora, mesmo antes de o pai recarregar a lista.
   const [criadas, setCriadas] = useState<Categoria[]>([]);
   const [criando, setCriando] = useState(false);
@@ -33,7 +37,7 @@ export function SeletorCategoria({
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
 
-  const todas = [...categorias, ...criadas.filter((c) => !categorias.some((x) => x.id === c.id))].sort((a, b) =>
+  const todas = [...categorias, ...criadas.filter((c) => c.tipo === tipo && !categorias.some((x) => x.id === c.id))].sort((a, b) =>
     a.nome.localeCompare(b.nome, "pt-BR"),
   );
 
@@ -49,7 +53,7 @@ export function SeletorCategoria({
     setSalvando(true);
     setErro(null);
     try {
-      const c = await criarCategoria({ nome: n, cor: proximaCor(todas.map((x) => x.cor)), limiteMensal: null });
+      const c = await criarCategoria({ nome: n, cor: proximaCor(todas.map((x) => x.cor)), limiteMensal: null, tipo });
       setCriadas((l) => [...l, c]);
       onChange(c.id);
       onCriada?.(c);

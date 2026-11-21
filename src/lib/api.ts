@@ -20,11 +20,17 @@ export type Cartao = {
   limite: number | null;
   cor: string;
   ativo: boolean;
+  /** De quem é (ex.: "Esposa"); null = do próprio usuário. */
+  titular: string | null;
+  /** Conta de onde a fatura costuma sair (null = conta padrão). */
+  contaPagamentoId: number | null;
 };
 export type CartaoRequest = Omit<Cartao, "id">;
 
-export type Categoria = { id: number; nome: string; cor: string; limiteMensal: number | null };
-export type CategoriaRequest = Omit<Categoria, "id">;
+export type TipoCategoria = "DESPESA" | "RECEITA";
+export type Categoria = { id: number; nome: string; cor: string; limiteMensal: number | null; tipo: TipoCategoria };
+/** `tipo` só vale na criação. */
+export type CategoriaRequest = { nome: string; cor: string; limiteMensal: number | null; tipo?: TipoCategoria };
 
 export type Parcela = { numero: number; valor: number; competencia: string };
 
@@ -266,6 +272,161 @@ export const atualizarRecorrencia = (id: number, r: RecorrenciaRequest) =>
 export const excluirRecorrencia = (id: number) => chamar<void>(`/api/recorrencias/${id}`, { method: "DELETE" });
 
 // ---------- Faturas / painel ----------
+
+// ---------- Orçamento: contas, movimentos, contas fixas, tela do mês ----------
+
+export type TipoConta = "CORRENTE" | "POUPANCA" | "DINHEIRO";
+export type Conta = {
+  id: number;
+  nome: string;
+  tipo: TipoConta;
+  titular: string | null;
+  saldoInicial: number;
+  dataSaldoInicial: string;
+  padrao: boolean;
+  cor: string;
+  ativa: boolean;
+  /** Saldo hoje (calculado). */
+  saldo: number;
+};
+export type ContaRequest = Omit<Conta, "id" | "saldo">;
+
+export type TipoLinhaExtrato =
+  | "SALDO_INICIAL"
+  | "RECEITA"
+  | "DESPESA"
+  | "FATURA"
+  | "TRANSFERENCIA_ENTRADA"
+  | "TRANSFERENCIA_SAIDA"
+  | "AJUSTE";
+export type LinhaExtrato = {
+  tipo: TipoLinhaExtrato;
+  id: number | null;
+  data: string;
+  descricao: string;
+  detalhe: string | null;
+  valor: number;
+  saldo: number;
+};
+export type Extrato = { conta: Conta; mes: string; saldoAnterior: number; linhas: LinhaExtrato[]; saldoFinal: number };
+
+export type TipoMovimento = "RECEITA" | "DESPESA";
+/** ANTERIOR = venceu antes de o controle começar (não conta como atraso). */
+export type Situacao = "PAGO" | "PENDENTE" | "ATRASADO" | "ANTERIOR";
+
+export type Movimento = {
+  id: number;
+  tipo: TipoMovimento;
+  descricao: string;
+  categoria: Ref | null;
+  valor: number;
+  vencimento: string;
+  conta: Ref | null;
+  pagoEm: string | null;
+  situacao: Situacao;
+  recorrenteId: number | null;
+  observacao: string | null;
+};
+export type MovimentoRequest = {
+  tipo: TipoMovimento;
+  descricao: string;
+  categoriaId: number | null;
+  valor: number;
+  vencimento: string;
+  contaId: number | null;
+  pagoEm: string | null;
+  observacao: string | null;
+};
+
+export type ContaFixa = {
+  id: number;
+  tipo: TipoMovimento;
+  descricao: string;
+  categoria: Ref | null;
+  valor: number;
+  diaVencimento: number;
+  conta: Ref | null;
+  inicio: string;
+  fim: string | null;
+  ativa: boolean;
+};
+export type ContaFixaRequest = {
+  tipo: TipoMovimento;
+  descricao: string;
+  categoriaId: number | null;
+  valor: number;
+  diaVencimento: number;
+  contaId: number | null;
+  inicio: string | null;
+  fim: string | null;
+  ativa: boolean;
+};
+
+export type FaturaOrcamento = {
+  cartao: Ref;
+  competencia: string;
+  dataFechamento: string;
+  dataVencimento: string;
+  total: number;
+  /** Ainda não fechou: o valor pode mudar. */
+  aberta: boolean;
+  situacao: Situacao;
+  pagamento: { id: number; valor: number; data: string; conta: Ref } | null;
+  contaSugerida: Ref | null;
+};
+
+export type Orcamento = {
+  mes: string;
+  hoje: string;
+  contas: Conta[];
+  saldoHoje: number;
+  saldoPrevistoFimMes: number | null;
+  receitas: Movimento[];
+  despesas: Movimento[];
+  faturas: FaturaOrcamento[];
+  receitasPrevisto: number;
+  receitasRealizado: number;
+  despesasPrevisto: number;
+  despesasRealizado: number;
+  atrasados: { quantidade: number; total: number };
+  proximos7Dias: { quantidade: number; total: number };
+  inicioDoControle: string | null;
+};
+
+export const listarContas = () => chamar<Conta[]>("/api/contas");
+export const criarConta = (c: ContaRequest) => chamar<Conta>("/api/contas", { method: "POST", body: json(c) });
+export const atualizarConta = (id: number, c: ContaRequest) =>
+  chamar<Conta>(`/api/contas/${id}`, { method: "PUT", body: json(c) });
+export const excluirConta = (id: number) => chamar<void>(`/api/contas/${id}`, { method: "DELETE" });
+export const extratoConta = (id: number, mes: string) => chamar<Extrato>(`/api/contas/${id}/extrato${query({ mes })}`);
+export const ajustarSaldo = (id: number, saldoInformado: number, data: string) =>
+  chamar<void>(`/api/contas/${id}/ajustes`, { method: "POST", body: json({ saldoInformado, data }) });
+export const excluirAjuste = (id: number) => chamar<void>(`/api/ajustes/${id}`, { method: "DELETE" });
+export const transferir = (t: { contaOrigemId: number; contaDestinoId: number; valor: number; data: string; descricao: string | null }) =>
+  chamar<void>("/api/transferencias", { method: "POST", body: json(t) });
+export const excluirTransferencia = (id: number) => chamar<void>(`/api/transferencias/${id}`, { method: "DELETE" });
+
+export const orcamentoDoMes = (mes: string) => chamar<Orcamento>(`/api/orcamento${query({ mes })}`);
+
+export const criarMovimento = (m: MovimentoRequest) => chamar<Movimento>("/api/movimentos", { method: "POST", body: json(m) });
+export const atualizarMovimento = (id: number, m: MovimentoRequest) =>
+  chamar<Movimento>(`/api/movimentos/${id}`, { method: "PUT", body: json(m) });
+export const excluirMovimento = (id: number) => chamar<void>(`/api/movimentos/${id}`, { method: "DELETE" });
+export const pagarMovimento = (id: number, p: { data: string; valor: number | null; contaId: number | null }) =>
+  chamar<Movimento>(`/api/movimentos/${id}/pagamento`, { method: "POST", body: json(p) });
+export const desfazerPagamentoMovimento = (id: number) =>
+  chamar<Movimento>(`/api/movimentos/${id}/pagamento`, { method: "DELETE" });
+
+export const pagarFatura = (cartaoId: number, mes: string, p: { data: string; valor: number | null; contaId: number | null }) =>
+  chamar<void>(`/api/orcamento/faturas/${cartaoId}/${mes}/pagamento`, { method: "POST", body: json(p) });
+export const desfazerPagamentoFatura = (cartaoId: number, mes: string) =>
+  chamar<void>(`/api/orcamento/faturas/${cartaoId}/${mes}/pagamento`, { method: "DELETE" });
+
+export const listarContasFixas = () => chamar<ContaFixa[]>("/api/contas-fixas");
+export const criarContaFixa = (r: ContaFixaRequest) => chamar<ContaFixa>("/api/contas-fixas", { method: "POST", body: json(r) });
+export const atualizarContaFixa = (id: number, r: ContaFixaRequest) =>
+  chamar<ContaFixa>(`/api/contas-fixas/${id}`, { method: "PUT", body: json(r) });
+export const excluirContaFixa = (id: number) => chamar<void>(`/api/contas-fixas/${id}`, { method: "DELETE" });
 
 // ---------- Compartilhamento do painel (link somente leitura) ----------
 

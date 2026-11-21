@@ -2,12 +2,23 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { AppShell, Titulo } from "@/components/app-shell";
-import { Bolinha, Button, Campo, Cartao, EscolhaCor, Erro, Input, Modal, proximaCor } from "@/components/ui";
-import { atualizarCartao, Cartao as CartaoT, CartaoRequest, criarCartao, excluirCartao, listarCartoes } from "@/lib/api";
+import { Bolinha, Button, Campo, Cartao, EscolhaCor, Erro, Input, Modal, proximaCor, Select } from "@/components/ui";
+import { atualizarCartao, Cartao as CartaoT, CartaoRequest, Conta, criarCartao, excluirCartao, listarCartoes, listarContas } from "@/lib/api";
 import { brl, lerValor, valorParaInput } from "@/lib/format";
 import { useSessaoObrigatoria } from "@/lib/use-sessao";
 
-type Form = { nome: string; bandeira: string; finalCartao: string; diaFechamento: string; diaVencimento: string; limite: string; cor: string; ativo: boolean };
+type Form = {
+  nome: string;
+  bandeira: string;
+  finalCartao: string;
+  diaFechamento: string;
+  diaVencimento: string;
+  limite: string;
+  cor: string;
+  ativo: boolean;
+  titular: string;
+  contaPagamentoId: number | "";
+};
 
 export default function CartoesPage() {
   const sessao = useSessaoObrigatoria();
@@ -16,9 +27,11 @@ export default function CartoesPage() {
   const [form, setForm] = useState<Form | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
+  const [contas, setContas] = useState<Conta[]>([]);
 
   function carregar() {
     listarCartoes().then(setCartoes).catch((e) => setErro(e.message));
+    listarContas().then(setContas).catch(() => setContas([]));
   }
 
   useEffect(() => {
@@ -32,7 +45,7 @@ export default function CartoesPage() {
     setEditando(c);
     setForm(
       c === "novo"
-        ? { nome: "", bandeira: "", finalCartao: "", diaFechamento: "", diaVencimento: "", limite: "", cor: proximaCor((cartoes ?? []).map((x) => x.cor)), ativo: true }
+        ? { nome: "", bandeira: "", finalCartao: "", diaFechamento: "", diaVencimento: "", limite: "", cor: proximaCor((cartoes ?? []).map((x) => x.cor)), ativo: true, titular: "", contaPagamentoId: "" }
         : {
             nome: c.nome,
             bandeira: c.bandeira ?? "",
@@ -42,6 +55,8 @@ export default function CartoesPage() {
             limite: valorParaInput(c.limite),
             cor: c.cor,
             ativo: c.ativo,
+            titular: c.titular ?? "",
+            contaPagamentoId: c.contaPagamentoId ?? "",
           },
     );
   }
@@ -63,6 +78,8 @@ export default function CartoesPage() {
       limite: form.limite.trim() ? lerValor(form.limite) : null,
       cor: form.cor,
       ativo: form.ativo,
+      titular: form.titular.trim() || null,
+      contaPagamentoId: form.contaPagamentoId === "" ? null : form.contaPagamentoId,
     };
     setSalvando(true);
     setErro(null);
@@ -162,6 +179,23 @@ export default function CartoesPage() {
             <Campo label="Limite (opcional)">
               <Input value={form.limite} onChange={(e) => set("limite", e.target.value)} inputMode="decimal" placeholder="0,00" />
             </Campo>
+            <div className="grid grid-cols-2 gap-3">
+              <Campo label="Titular (opcional)" dica="De quem é o cartão">
+                <Input value={form.titular} onChange={(e) => set("titular", e.target.value)} maxLength={60} placeholder="Ex.: Esposa" />
+              </Campo>
+              <Campo label="Fatura paga pela conta" dica="Pré-selecionada no Orçamento">
+                <Select value={form.contaPagamentoId} onChange={(e) => set("contaPagamentoId", e.target.value ? Number(e.target.value) : "")}>
+                  <option value="">Conta padrão</option>
+                  {contas
+                    .filter((c) => c.ativa || c.id === form.contaPagamentoId)
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.nome}
+                      </option>
+                    ))}
+                </Select>
+              </Campo>
+            </div>
             <Campo label="Cor">
               <EscolhaCor valor={form.cor} onChange={(c) => set("cor", c)} />
             </Campo>

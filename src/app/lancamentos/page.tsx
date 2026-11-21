@@ -69,7 +69,7 @@ export default function LancamentosPage() {
             setPagina(0);
           }}>
           <option value="">Todas as categorias</option>
-          {categorias.map((c) => (
+          {categorias.filter((c) => c.tipo === "DESPESA").map((c) => (
             <option key={c.id} value={c.id}>
               {c.nome}
             </option>
