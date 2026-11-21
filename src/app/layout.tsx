@@ -4,7 +4,7 @@ import { NOME_PRODUTO } from "@/lib/marca";
 
 export const metadata: Metadata = {
   title: NOME_PRODUTO,
-  description: "Controle de gastos e parcelas dos cartões de crédito",
+  description: "Orçamento da casa: contas, receitas, despesas e cartões de crédito num lugar só",
   appleWebApp: { title: NOME_PRODUTO, statusBarStyle: "black-translucent" },
 };
 

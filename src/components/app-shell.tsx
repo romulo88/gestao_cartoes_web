@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { IconeCartao, IconeSair } from "@/components/icones";
+import { IconeMarca, IconeSair } from "@/components/icones";
 import { NOME_PRODUTO } from "@/lib/marca";
 import { sairDoAparelho } from "@/lib/api";
 import { aparelhoAtual, limparSessao, Sessao } from "@/lib/session";
@@ -40,7 +40,7 @@ export function AppShell({ sessao, children }: { sessao: Sessao; children: React
           <div className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2 sm:w-auto">
             <Link href="/painel" className="flex items-center gap-2 hover:opacity-80">
               <div className="flex h-7 w-7 items-center justify-center rounded-md bg-blue-500/20 ring-1 ring-blue-400/40">
-                <IconeCartao className="h-4 w-4 text-blue-300" />
+                <IconeMarca className="h-4 w-4 text-blue-300" />
               </div>
               <span className="text-sm font-medium tracking-wide">{NOME_PRODUTO}</span>
             </Link>

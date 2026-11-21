@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { IconeCartao } from "@/components/icones";
+import { IconeMarca } from "@/components/icones";
 import { PainelVisao } from "@/components/painel-visao";
 import { SeletorMes } from "@/components/seletor-mes";
 import { Cartao } from "@/components/ui";
@@ -66,7 +66,7 @@ export default function VerPainelPage() {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
           <span className="flex items-center gap-2">
             <span className="flex h-7 w-7 items-center justify-center rounded-md bg-blue-500/20 ring-1 ring-blue-400/40">
-              <IconeCartao className="h-4 w-4 text-blue-300" />
+              <IconeMarca className="h-4 w-4 text-blue-300" />
             </span>
             <span className="text-sm font-medium tracking-wide">{NOME_PRODUTO}</span>
           </span>

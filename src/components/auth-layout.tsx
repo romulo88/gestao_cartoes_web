@@ -1,5 +1,12 @@
-import { IconeCartao } from "@/components/icones";
+import { IconeMarca } from "@/components/icones";
 import { NOME_PRODUTO } from "@/lib/marca";
+
+/** O que o sistema faz, em três linhas (o painel lateral só aparece em telas largas). */
+const DESTAQUES = [
+  { titulo: "Orçamento do mês", texto: "Receitas, despesas e contas fixas, com o previsto e o que já foi pago." },
+  { titulo: "Saldo das contas", texto: "Cada conta com extrato e transferências, e o saldo previsto no fim do mês." },
+  { titulo: "Cartões sem surpresa", texto: "Em qual fatura cai cada parcela e quanto do limite já está comprometido." },
+];
 
 /** Mesmo layout das telas públicas do Commander: painel de marca à esquerda (gradiente
  * slate-950 → blue-900) e formulário em branco à direita. */
@@ -16,11 +23,23 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
           <rect width="100%" height="100%" fill="url(#grade)" />
         </svg>
         <div className="relative flex flex-1 flex-col justify-center">
-          <h1 className="max-w-sm text-3xl font-semibold leading-tight tracking-tight">Suas faturas sem surpresa.</h1>
+          <h1 className="max-w-sm text-3xl font-semibold leading-tight tracking-tight">O dinheiro da casa, num lugar só.</h1>
           <p className="mt-4 max-w-sm text-sm leading-6 text-slate-300">
-            Lance a compra uma vez e veja em qual fatura cada parcela cai, quanto do limite está comprometido e
-            para onde o dinheiro está indo.
+            Saiba quanto entra, quanto sai e quanto vai sobrar no fim do mês - com as contas do banco e os cartões juntos.
           </p>
+          <ul className="mt-8 max-w-sm space-y-4 text-sm">
+            {DESTAQUES.map((d) => (
+              <li key={d.titulo} className="flex gap-3">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-400/20 text-xs text-blue-200 ring-1 ring-blue-300/40">
+                  ✓
+                </span>
+                <span>
+                  <span className="block font-medium text-white">{d.titulo}</span>
+                  <span className="block leading-6 text-slate-300">{d.texto}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
         <p className="relative text-xs text-slate-400">
           © {new Date().getFullYear()} {NOME_PRODUTO} · Romtech Soluções
@@ -35,11 +54,15 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
 
 export function BrandMark() {
   return (
-    <div className="mb-8 flex items-center justify-center gap-2.5">
-      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-900">
-        <IconeCartao className="h-5 w-5 text-white" />
+    <div className="mb-8 text-center">
+      <div className="flex items-center justify-center gap-2.5">
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-900">
+          <IconeMarca className="h-5 w-5 text-white" />
+        </div>
+        <span className="text-lg font-semibold tracking-wide text-slate-900">{NOME_PRODUTO}</span>
       </div>
-      <span className="text-lg font-semibold tracking-wide text-slate-900">{NOME_PRODUTO}</span>
+      {/* No celular o painel lateral some: esta linha diz o que o sistema faz. */}
+      <p className="mt-2 text-sm text-slate-500">Contas, orçamento do mês e cartões de crédito</p>
     </div>
   );
 }

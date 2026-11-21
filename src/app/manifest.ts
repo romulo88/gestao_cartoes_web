@@ -5,7 +5,7 @@ import { NOME_PRODUTO } from "@/lib/marca";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: NOME_PRODUTO,
-    short_name: "Cartões",
+    short_name: "Minhas finanças",
     start_url: "/painel",
     display: "standalone",
     background_color: "#f8fafc",
