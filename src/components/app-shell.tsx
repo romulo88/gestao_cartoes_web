@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { IconeCartao, IconeSair } from "@/components/icones";
 import { NOME_PRODUTO } from "@/lib/marca";
-import { limparSessao, Sessao } from "@/lib/session";
+import { sairDoAparelho } from "@/lib/api";
+import { aparelhoAtual, limparSessao, Sessao } from "@/lib/session";
 import { useRenovacaoSessao } from "@/lib/use-renovacao-sessao";
 
 const ITENS = [
@@ -25,6 +26,9 @@ export function AppShell({ sessao, children }: { sessao: Sessao; children: React
   useRenovacaoSessao();
 
   function sair() {
+    // "Manter conectado": desconecta o aparelho também no servidor (não só no navegador).
+    const aparelho = aparelhoAtual();
+    if (aparelho) sairDoAparelho(aparelho.token);
     limparSessao();
     router.replace("/login");
   }

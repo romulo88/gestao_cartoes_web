@@ -1,12 +1,22 @@
 // Client da API (Spring Boot). Mesma origem do site: o Next faz proxy de /api/* para o
 // backend (ver next.config.ts).
-import { getSessaoSnapshot, limparSessao } from "./session";
+import { aparelhoAtual, getSessaoSnapshot, guardarTokenRenovado, limparSessao, tokenAtual } from "./session";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
 
 // ---------- Tipos (espelham os DTOs do backend) ----------
 
-export type SessaoResponse = { token: string; usuarioId: number; nome: string; email: string };
+/** `tokenAparelho`/`aparelhoId`: só no login com "Manter conectado". */
+export type SessaoResponse = {
+  token: string;
+  usuarioId: number;
+  nome: string;
+  email: string;
+  tokenAparelho: string | null;
+  aparelhoId: number | null;
+};
+
+export type AparelhoConectado = { id: number; descricao: string; conectadoEm: string; ultimoUso: string; expiraEm: string };
 
 export type Ref = { id: number | null; nome: string; cor: string };
 
@@ -170,15 +180,57 @@ export class ApiError extends Error {
   }
 }
 
-async function chamar<T>(caminho: string, init: RequestInit = {}, token?: string): Promise<T> {
+type ResultadoAparelho = "ok" | "recusado" | "falhou";
+let renovandoPeloAparelho: Promise<ResultadoAparelho> | null = null;
+
+/**
+ * "Manter conectado": troca o token de aparelho por um token de acesso novo. Uma troca por
+ * vez (várias chamadas podem receber 401 juntas ao reabrir o app). "recusado" = o servidor
+ * não aceita mais o aparelho (desconectado/vencido); "falhou" = rede - aí NÃO desloga.
+ * `fetch` direto (não `chamar`) para não entrar em laço com o próprio 401.
+ */
+export function renovarPeloAparelho(): Promise<ResultadoAparelho> {
+  if (!renovandoPeloAparelho) {
+    renovandoPeloAparelho = (async (): Promise<ResultadoAparelho> => {
+      const aparelho = aparelhoAtual();
+      if (!aparelho) return "recusado";
+      try {
+        const res = await fetch(`${API_URL}/api/auth/aparelho/renovar`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: aparelho.token }),
+        });
+        if (!res.ok) return res.status === 401 || res.status === 400 ? "recusado" : "falhou";
+        guardarTokenRenovado(((await res.json()) as SessaoResponse).token);
+        return "ok";
+      } catch {
+        return "falhou";
+      }
+    })().finally(() => {
+      renovandoPeloAparelho = null;
+    });
+  }
+  return renovandoPeloAparelho;
+}
+
+async function chamar<T>(caminho: string, init: RequestInit = {}, token?: string, repetida = false): Promise<T> {
   const headers: Record<string, string> = { ...(init.headers as Record<string, string>) };
   if (init.body) headers["Content-Type"] = "application/json";
-  const t = token ?? getSessaoSnapshot()?.token;
+  // O token que vai ao servidor é o renovado (session.ts), não o do login guardado na Sessao.
+  const sessao = getSessaoSnapshot();
+  const t = token ?? (sessao ? tokenAtual(sessao.token) : undefined);
   if (t) headers["Authorization"] = `Bearer ${t}`;
 
   const res = await fetch(`${API_URL}${caminho}`, { ...init, headers });
   if (res.status === 401 && t) {
-    // Token vencido/inválido: encerra a sessão; as telas protegidas redirecionam para o login.
+    // Token vencido/inválido. Com "Manter conectado", pega um novo pelo aparelho e repete UMA
+    // vez; sem isso (ou se o aparelho foi desconectado), encerra a sessão e as telas
+    // protegidas vão para o login.
+    if (!repetida && aparelhoAtual()) {
+      const r = await renovarPeloAparelho();
+      if (r === "ok") return chamar<T>(caminho, init, undefined, true);
+      if (r === "falhou") throw new ApiError(0, "Sem conexão com o servidor. Tente de novo.");
+    }
     limparSessao();
   }
   if (!res.ok) {
@@ -209,8 +261,23 @@ function query(params: Record<string, string | number | boolean | null | undefin
 
 // ---------- Auth ----------
 
-export const login = (email: string, senha: string) =>
-  chamar<SessaoResponse>("/api/auth/login", { method: "POST", body: json({ email, senha }) });
+export const login = (email: string, senha: string, manterConectado: boolean) =>
+  chamar<SessaoResponse>("/api/auth/login", { method: "POST", body: json({ email, senha, manterConectado }) });
+
+/** "Sair" num aparelho conectado: desconecta no servidor. `keepalive` porque a tela já vai
+ * para o login; falha de rede é ignorada (o token vence sozinho em 30 dias). */
+export function sairDoAparelho(token: string) {
+  void fetch(`${API_URL}/api/auth/aparelho/sair`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token }),
+    keepalive: true,
+  }).catch(() => {});
+}
+
+export const listarAparelhos = () => chamar<AparelhoConectado[]>("/api/auth/aparelhos");
+export const desconectarAparelho = (id: number) => chamar<void>(`/api/auth/aparelhos/${id}`, { method: "DELETE" });
+export const desconectarTodosAparelhos = () => chamar<void>("/api/auth/aparelhos", { method: "DELETE" });
 
 export const cadastrar = (nome: string, email: string, senha: string) =>
   chamar<SessaoResponse>("/api/auth/cadastro", { method: "POST", body: json({ nome, email, senha }) });

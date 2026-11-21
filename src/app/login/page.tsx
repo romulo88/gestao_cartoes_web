@@ -14,6 +14,9 @@ export default function LoginPage() {
   const { sessao } = useSessaoOpcional();
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
+  // Desmarcado por padrão: o modo normal (fechar o navegador desloga) é o seguro para
+  // computador de outra pessoa.
+  const [manterConectado, setManterConectado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
@@ -26,8 +29,11 @@ export default function LoginPage() {
     setErro(null);
     setEnviando(true);
     try {
-      const r = await login(email, senha);
-      salvarSessao({ token: r.token, usuarioId: r.usuarioId, nome: r.nome, email: r.email });
+      const r = await login(email, senha, manterConectado);
+      salvarSessao(
+        { token: r.token, usuarioId: r.usuarioId, nome: r.nome, email: r.email },
+        r.tokenAparelho && r.aparelhoId != null ? { token: r.tokenAparelho, id: r.aparelhoId } : null,
+      );
       router.replace("/painel");
     } catch (err) {
       setErro(err instanceof Error ? err.message : "Não foi possível entrar.");
@@ -42,6 +48,18 @@ export default function LoginPage() {
       <form onSubmit={entrar} className="mt-8 space-y-4">
         <Input type="email" placeholder="E-mail" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <Input type="password" placeholder="Senha" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} required />
+        <label className="flex items-start gap-2 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            checked={manterConectado}
+            onChange={(e) => setManterConectado(e.target.checked)}
+            className="mt-0.5 h-4 w-4 accent-slate-900"
+          />
+          <span>
+            Manter conectado neste aparelho
+            <span className="block text-xs text-slate-500">Por 30 dias. Não marque em computador de outra pessoa.</span>
+          </span>
+        </label>
         <Erro mensagem={erro} />
         <Button type="submit" disabled={enviando} className="w-full">
           {enviando ? "Entrando..." : "Entrar"}
