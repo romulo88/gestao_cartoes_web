@@ -226,6 +226,7 @@ export function FormMovimento({
   onFechar,
   onSalvo,
   onCategoriaCriada,
+  modo,
 }: {
   tipo: TipoMovimento;
   movimento: Movimento | null;
@@ -236,6 +237,9 @@ export function FormMovimento({
   onFechar: () => void;
   onSalvo: () => void;
   onCategoriaCriada: () => void;
+  /** Atalho do painel que já decide o tipo (sem a caixa "Repetir todo mês"): "debito" = Pix/débito
+   * avulso, sai da conta na hora; "mensal" = conta fixa (aluguel, escola), espera o "Paguei". */
+  modo?: "debito" | "mensal";
 }) {
   const receita = tipo === "RECEITA";
   const hoje = hojeIso();
@@ -245,7 +249,7 @@ export function FormMovimento({
   const [vencimento, setVencimento] = useState(movimento?.vencimento ?? (hoje.startsWith(mesSugerido) ? hoje : `${mesSugerido}-01`));
   const [categoriaId, setCategoriaId] = useState<number | "">(movimento?.categoria?.id ?? "");
   const [contaId, setContaId] = useState<number | "">(movimento?.conta?.id ?? padrao);
-  const [repetir, setRepetir] = useState(false);
+  const [repetir, setRepetir] = useState(modo === "mensal");
   // Avulso (Pix, débito, depósito) entra no saldo na própria data - sem "Paguei"/"Recebi".
   // Só conta fixa (nova com "Repetir" ou um mês dela) tem vencimento e espera a confirmação.
   const avulso = movimento ? movimento.recorrenteId == null : !repetir;
@@ -310,7 +314,8 @@ export function FormMovimento({
     }
   }
 
-  const titulo = `${movimento ? "Editar" : "Nova"} ${receita ? "receita" : "despesa"}`;
+  const titulo =
+    modo === "debito" ? "Débito / Pix" : modo === "mensal" ? "Nova despesa mensal" : `${movimento ? "Editar" : "Nova"} ${receita ? "receita" : "despesa"}`;
   return (
     <Modal titulo={titulo} aberto onFechar={onFechar}>
       <form onSubmit={salvar} className="space-y-4">
@@ -320,7 +325,7 @@ export function FormMovimento({
             onChange={(e) => setDescricao(e.target.value)}
             required
             maxLength={160}
-            placeholder={receita ? "Ex.: Salário, Freela" : "Ex.: Aluguel, Luz, Escola"}
+            placeholder={receita ? "Ex.: Salário, Freela" : modo === "debito" ? "Ex.: Mercado, Farmácia, Pix pro João" : "Ex.: Aluguel, Luz, Escola"}
             autoFocus
           />
         </Campo>
@@ -349,7 +354,7 @@ export function FormMovimento({
         {movimento?.recorrenteId != null && (
           <p className="text-xs text-slate-500">Conta fixa: mudar aqui vale só para este mês. Para todos, edite em Contas fixas.</p>
         )}
-        {!movimento && (
+        {!movimento && !modo && (
           <label className="flex items-center gap-2 text-sm text-slate-700">
             <input type="checkbox" checked={repetir} onChange={(e) => setRepetir(e.target.checked)} className="h-4 w-4 accent-slate-900" />
             Repetir todo mês (conta fixa, no dia {Number(vencimento.slice(8, 10)) || "do vencimento"})
@@ -362,7 +367,9 @@ export function FormMovimento({
               : receita
                 ? "Entra no saldo da conta na hora."
                 : "Sai do saldo da conta na hora."
-            : `Fica pendente até você marcar “${receita ? "Recebi" : "Paguei"}” no dia.`}
+            : modo === "mensal"
+              ? `Repete todo mês no dia ${Number(vencimento.slice(8, 10)) || "do vencimento"}. Cada mês fica pendente até você marcar “Paguei” (no Orçamento) - aí sai da conta.`
+              : `Fica pendente até você marcar “${receita ? "Recebi" : "Paguei"}” no dia.`}
         </p>
         {!repetir && (
           <Campo label="Observação (opcional)">

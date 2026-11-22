@@ -36,8 +36,9 @@ export default function PainelPage() {
   const [faturas, setFaturas] = useState<FaturasDoMes | null>(null);
   const [contas, setContas] = useState<Conta[] | null>(null);
   const [recentes, setRecentes] = useState<Atividade[] | null>(null);
-  // Ações do orçamento direto no painel (menos cliques): receita/despesa avulsa e transferência.
-  const [movimento, setMovimento] = useState<TipoMovimento | null>(null);
+  // Lançar direto do painel (menos cliques): Pix/débito sai da conta na hora; despesa mensal vira
+  // conta fixa (espera o "Paguei"); receita avulsa entra na hora.
+  const [movimento, setMovimento] = useState<{ tipo: TipoMovimento; modo?: "debito" | "mensal" } | null>(null);
   const [transferindo, setTransferindo] = useState(false);
 
   useEffect(() => {
@@ -85,18 +86,19 @@ export default function PainelPage() {
         Painel
       </Titulo>
 
-      {/* Lançar sem sair do painel: 2x2 no celular, em linha a partir do sm. */}
+      {/* Lançar sem sair do painel: 2 colunas no celular, em linha a partir do sm. */}
       <div className="mb-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-        <Button onClick={() => setFormAberto(true)}>
-          + Compra<span className="hidden sm:inline"> no cartão</span>
+        <Button onClick={() => setFormAberto(true)}>+ Cartão</Button>
+        <Button variant="secondary" onClick={() => setMovimento({ tipo: "DESPESA", modo: "debito" })}>
+          + Débito/Pix
         </Button>
-        <Button variant="secondary" onClick={() => setMovimento("RECEITA")}>
+        <Button variant="secondary" onClick={() => setMovimento({ tipo: "DESPESA", modo: "mensal" })}>
+          + Despesa mensal
+        </Button>
+        <Button variant="secondary" onClick={() => setMovimento({ tipo: "RECEITA" })}>
           + Receita
         </Button>
-        <Button variant="secondary" onClick={() => setMovimento("DESPESA")}>
-          + Despesa
-        </Button>
-        <Button variant="secondary" onClick={() => setTransferindo(true)}>
+        <Button variant="secondary" className="col-span-2" onClick={() => setTransferindo(true)}>
           ⇄ Transferir
         </Button>
       </div>
@@ -141,8 +143,9 @@ export default function PainelPage() {
 
       {movimento && (
         <FormMovimento
-          key={movimento}
-          tipo={movimento}
+          key={movimento.modo ?? movimento.tipo}
+          tipo={movimento.tipo}
+          modo={movimento.modo}
           movimento={null}
           contas={contas ?? []}
           categorias={categorias}
