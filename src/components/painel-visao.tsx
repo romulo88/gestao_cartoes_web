@@ -4,8 +4,39 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { agruparPorCategoria, BarraLimite, BarrasCategorias, GraficoMeses, RoscasPorCartao } from "@/components/graficos";
 import { Bolinha, Cartao } from "@/components/ui";
-import type { Atividade, Conta, Dashboard, FaturasDoMes } from "@/lib/api";
-import { brl, diaMes, mesCurto } from "@/lib/format";
+import type { Atividade, Conta, Dashboard, FaturasDoMes, Movimento } from "@/lib/api";
+import { brl, diaMes, mesAtual, mesCurto } from "@/lib/format";
+
+/** Total das despesas mensais (aluguel, escola...) do mês, quanto já foi pago e o que falta. */
+function CardDespesasMensais({ itens }: { itens: Movimento[] }) {
+  const total = itens.reduce((s, m) => s + m.valor, 0);
+  const pagas = itens.filter((m) => m.situacao === "PAGO");
+  const pago = pagas.reduce((s, m) => s + m.valor, 0);
+  const atrasadas = itens.filter((m) => m.situacao === "ATRASADO").length;
+  const pendentes = itens.length - pagas.length;
+  return (
+    <Link href="/contas-fixas" className="block rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-slate-300 hover:bg-slate-50">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-slate-500">Despesas mensais de {mesCurto(mesAtual())}</p>
+          <p className="mt-1 text-2xl font-semibold text-slate-900">{itens.length ? brl(total) : "—"}</p>
+          <p className="mt-1 text-xs text-slate-500">
+            {itens.length === 0
+              ? "Nenhuma cadastrada. Use + Despesa mensal (aluguel, escola, luz...)."
+              : `${itens.length} conta(s) · pago ${brl(pago)}${pendentes ? ` · falta ${brl(total - pago)} (${pendentes})` : " · tudo pago"}`}
+            {atrasadas > 0 && <span className="ml-1.5 text-red-700">· ⚠ {atrasadas} atrasada(s)</span>}
+          </p>
+        </div>
+        <span className="shrink-0 text-sm text-blue-600">Ver →</span>
+      </div>
+      {itens.length > 0 && (
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
+          <div className="h-full rounded-full bg-emerald-500" style={{ width: `${total > 0 ? Math.min(100, (pago / total) * 100) : 0}%` }} />
+        </div>
+      )}
+    </Link>
+  );
+}
 
 /**
  * Conteúdo do painel (números, cartões, gráfico, categorias). Usado pelo painel do dono e
@@ -18,6 +49,7 @@ export function PainelVisao({
   faturas,
   contas,
   recentes,
+  despesasMensais,
   somenteLeitura = false,
 }: {
   dados: Dashboard;
@@ -29,6 +61,8 @@ export function PainelVisao({
   contas?: Conta[] | null;
   /** "Últimos 7 dias" (undefined = não mostra a seção, caso do link compartilhado). */
   recentes?: Atividade[] | null;
+  /** Meses das contas fixas de despesa no mês corrente (undefined = não mostra, caso do link). */
+  despesasMensais?: Movimento[] | null;
   somenteLeitura?: boolean;
 }) {
   const itensPorCategoria = useMemo(() => (faturas ? agruparPorCategoria(faturas) : null), [faturas]);
@@ -69,6 +103,9 @@ export function PainelVisao({
           </div>
         </Cartao>
       )}
+
+      {/* Despesas mensais (contas fixas) do mês corrente: o card inteiro leva à tela delas. */}
+      {despesasMensais && <CardDespesasMensais itens={despesasMensais} />}
 
       {/* Números do mês */}
       <div className="grid gap-4 sm:grid-cols-2">

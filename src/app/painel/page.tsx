@@ -18,6 +18,8 @@ import {
   faturasDoMes,
   FaturasDoMes,
   listarContas,
+  Movimento,
+  orcamentoDoMes,
   TipoMovimento,
 } from "@/lib/api";
 import { mesAtual } from "@/lib/format";
@@ -36,6 +38,7 @@ export default function PainelPage() {
   const [faturas, setFaturas] = useState<FaturasDoMes | null>(null);
   const [contas, setContas] = useState<Conta[] | null>(null);
   const [recentes, setRecentes] = useState<Atividade[] | null>(null);
+  const [despesasMensais, setDespesasMensais] = useState<Movimento[] | null>(null);
   // Lançar direto do painel (menos cliques): Pix/débito sai da conta na hora; despesa mensal vira
   // conta fixa (espera o "Paguei"); receita avulsa entra na hora.
   const [movimento, setMovimento] = useState<{ tipo: TipoMovimento; modo?: "debito" | "mensal" } | null>(null);
@@ -70,6 +73,10 @@ export default function PainelPage() {
     atividadesRecentes(7)
       .then(setRecentes)
       .catch(() => setRecentes(null));
+    // Despesas mensais = meses das contas fixas de despesa no mês do calendário.
+    orcamentoDoMes(mesAtual())
+      .then((o) => setDespesasMensais(o.despesas.filter((d) => d.recorrenteId != null)))
+      .catch(() => setDespesasMensais(null));
   }, [mes]);
 
   useEffect(() => {
@@ -124,6 +131,7 @@ export default function PainelPage() {
           faturas={faturas}
           contas={contas}
           recentes={recentes}
+          despesasMensais={despesasMensais}
         />
       )}
 
