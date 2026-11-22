@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AppShell, Titulo } from "@/components/app-shell";
 import { FormCompra } from "@/components/form-compra";
+import { FormMovimento, ModalTransferir } from "@/components/orcamento";
 import { PainelVisao } from "@/components/painel-visao";
 import { SeletorMes } from "@/components/seletor-mes";
 import { Button, Cartao, Erro } from "@/components/ui";
@@ -17,7 +18,9 @@ import {
   faturasDoMes,
   FaturasDoMes,
   listarContas,
+  TipoMovimento,
 } from "@/lib/api";
+import { mesAtual } from "@/lib/format";
 import { useDadosBase } from "@/lib/use-dados-base";
 import { useSessaoObrigatoria } from "@/lib/use-sessao";
 
@@ -33,6 +36,9 @@ export default function PainelPage() {
   const [faturas, setFaturas] = useState<FaturasDoMes | null>(null);
   const [contas, setContas] = useState<Conta[] | null>(null);
   const [recentes, setRecentes] = useState<Atividade[] | null>(null);
+  // Ações do orçamento direto no painel (menos cliques): receita/despesa avulsa e transferência.
+  const [movimento, setMovimento] = useState<TipoMovimento | null>(null);
+  const [transferindo, setTransferindo] = useState(false);
 
   useEffect(() => {
     if (!sessao) return;
@@ -74,15 +80,26 @@ export default function PainelPage() {
   return (
     <AppShell sessao={sessao}>
       <Titulo
-        acoes={
-          <>
-            <SeletorMes mes={mes} atual={atual} onChange={setMes} />
-            <Button onClick={() => setFormAberto(true)}>+ Nova compra</Button>
-          </>
-        }
+        acoes={<SeletorMes mes={mes} atual={atual} onChange={setMes} />}
       >
         Painel
       </Titulo>
+
+      {/* Lançar sem sair do painel: 2x2 no celular, em linha a partir do sm. */}
+      <div className="mb-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        <Button onClick={() => setFormAberto(true)}>
+          + Compra<span className="hidden sm:inline"> no cartão</span>
+        </Button>
+        <Button variant="secondary" onClick={() => setMovimento("RECEITA")}>
+          + Receita
+        </Button>
+        <Button variant="secondary" onClick={() => setMovimento("DESPESA")}>
+          + Despesa
+        </Button>
+        <Button variant="secondary" onClick={() => setTransferindo(true)}>
+          ⇄ Transferir
+        </Button>
+      </div>
 
       <Erro mensagem={erro} />
 
@@ -121,6 +138,33 @@ export default function PainelPage() {
         }}
         onCategoriaCriada={recarregar}
       />
+
+      {movimento && (
+        <FormMovimento
+          key={movimento}
+          tipo={movimento}
+          movimento={null}
+          contas={contas ?? []}
+          categorias={categorias}
+          mesSugerido={mesAtual()}
+          onFechar={() => setMovimento(null)}
+          onSalvo={() => {
+            setMovimento(null);
+            carregar();
+          }}
+          onCategoriaCriada={recarregar}
+        />
+      )}
+      {transferindo && (
+        <ModalTransferir
+          contas={contas ?? []}
+          onFechar={() => setTransferindo(false)}
+          onSalvo={() => {
+            setTransferindo(false);
+            carregar();
+          }}
+        />
+      )}
     </AppShell>
   );
 }
