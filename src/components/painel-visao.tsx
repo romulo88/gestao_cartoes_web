@@ -4,8 +4,45 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { agruparPorCategoria, BarraLimite, BarrasCategorias, GraficoMeses, RoscasPorCartao } from "@/components/graficos";
 import { Bolinha, Cartao } from "@/components/ui";
-import type { Atividade, Conta, Dashboard, FaturasDoMes, Movimento } from "@/lib/api";
+import type { Atividade, Conta, Dashboard, FaturasDoMes, Movimento, Orcamento } from "@/lib/api";
 import { brl, diaMes, mesAtual, mesCurto } from "@/lib/format";
+
+/**
+ * Tudo o que já vence no mês seguinte (despesas + faturas que vencem nele) contra as receitas
+ * previstas - para ajustar os gastos do mês atual. Leva ao Orçamento aberto nesse mês.
+ */
+function CardProximoMes({ o }: { o: Orcamento }) {
+  const despesas = o.despesas.reduce((s, m) => s + m.valor, 0);
+  const faturas = o.faturas.reduce((s, f) => s + (f.pagamento ? f.pagamento.valor : f.total), 0);
+  const abertas = o.faturas.filter((f) => f.aberta && !f.pagamento).length;
+  const devido = despesas + faturas;
+  const folga = o.receitasPrevisto - devido;
+  return (
+    <Link href={`/orcamento?mes=${o.mes}`} className="block rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-slate-300 hover:bg-slate-50">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-slate-500">Já devo em {mesCurto(o.mes)}</p>
+          <p className="mt-1 text-2xl font-semibold text-slate-900">{brl(devido)}</p>
+          <p className="mt-1 text-xs text-slate-500">
+            despesas {brl(despesas)} · faturas {brl(faturas)}
+          </p>
+        </div>
+        <span className="shrink-0 text-sm text-blue-600">Ver →</span>
+      </div>
+      <p className="mt-2 text-xs text-slate-500">
+        Receitas previstas {brl(o.receitasPrevisto)} ·{" "}
+        <span className={folga < 0 ? "font-medium text-red-700" : "font-medium text-emerald-700"}>
+          {folga < 0 ? `faltam ${brl(-folga)}` : `sobram ${brl(folga)}`}
+        </span>
+      </p>
+      {abertas > 0 && (
+        <p className="mt-1 text-xs text-amber-700">
+          {abertas === 1 ? "1 fatura ainda aberta: pode crescer" : `${abertas} faturas ainda abertas: podem crescer`} com as compras de agora.
+        </p>
+      )}
+    </Link>
+  );
+}
 
 /** Total das despesas mensais (aluguel, escola...) do mês, quanto já foi pago e o que falta. */
 function CardDespesasMensais({ mes, itens }: { mes: string; itens: Movimento[] }) {
@@ -53,6 +90,7 @@ export function PainelVisao({
   contas,
   recentes,
   despesasMensais,
+  proximoMes,
   somenteLeitura = false,
 }: {
   dados: Dashboard;
@@ -66,6 +104,8 @@ export function PainelVisao({
   recentes?: Atividade[] | null;
   /** Meses das contas fixas de despesa no mês corrente (undefined = não mostra, caso do link). */
   despesasMensais?: { mes: string; itens: Movimento[] } | null;
+  /** Orçamento do mês seguinte, para o card "Já devo em..." (undefined = não mostra, caso do link). */
+  proximoMes?: Orcamento | null;
   somenteLeitura?: boolean;
 }) {
   const itensPorCategoria = useMemo(() => (faturas ? agruparPorCategoria(faturas) : null), [faturas]);
@@ -107,8 +147,13 @@ export function PainelVisao({
         </Cartao>
       )}
 
-      {/* Despesas mensais (contas fixas) do mês corrente: o card inteiro leva à tela delas. */}
-      {despesasMensais && <CardDespesasMensais mes={despesasMensais.mes} itens={despesasMensais.itens} />}
+      {/* Despesas mensais (contas fixas) do mês e o que já se deve no mês seguinte; cada card é um link. */}
+      {(despesasMensais || proximoMes) && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {despesasMensais && <CardDespesasMensais mes={despesasMensais.mes} itens={despesasMensais.itens} />}
+          {proximoMes && <CardProximoMes o={proximoMes} />}
+        </div>
+      )}
 
       {/* Números do mês */}
       <div className="grid gap-4 sm:grid-cols-2">

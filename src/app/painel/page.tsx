@@ -19,6 +19,7 @@ import {
   FaturasDoMes,
   listarContas,
   Movimento,
+  Orcamento,
   orcamentoDoMes,
   TipoMovimento,
 } from "@/lib/api";
@@ -38,6 +39,7 @@ export default function PainelPage() {
   const [faturas, setFaturas] = useState<FaturasDoMes | null>(null);
   const [contas, setContas] = useState<Conta[] | null>(null);
   const [recentes, setRecentes] = useState<Atividade[] | null>(null);
+  const [proximoMes, setProximoMes] = useState<Orcamento | null>(null);
   const [despesasMensais, setDespesasMensais] = useState<{ mes: string; itens: Movimento[] } | null>(null);
   // Lançar direto do painel (menos cliques): Pix/débito sai da conta na hora; despesa mensal vira
   // conta fixa (espera o "Paguei"); receita avulsa entra na hora.
@@ -75,18 +77,20 @@ export default function PainelPage() {
       .catch(() => setRecentes(null));
     // Despesas mensais = meses das contas fixas de despesa no mês do calendário; com todas já
     // pagas, o card passa a mostrar o mês seguinte (o que vem por aí).
+    // O mês seguinte também alimenta o card "Próximo mês" (tudo o que já vence lá).
     const fixas = (o: { despesas: Movimento[] }) => o.despesas.filter((d) => d.recorrenteId != null);
-    orcamentoDoMes(mesAtual())
-      .then(async (o) => {
-        const doMes = fixas(o);
-        if (doMes.length > 0 && doMes.every((d) => d.situacao === "PAGO")) {
-          const proximo = somarMeses(mesAtual(), 1);
-          return { mes: proximo, itens: fixas(await orcamentoDoMes(proximo)) };
-        }
-        return { mes: mesAtual(), itens: doMes };
+    const proximo = somarMeses(mesAtual(), 1);
+    Promise.all([orcamentoDoMes(mesAtual()), orcamentoDoMes(proximo)])
+      .then(([oAtual, oProximo]) => {
+        const doMes = fixas(oAtual);
+        const tudoPago = doMes.length > 0 && doMes.every((d) => d.situacao === "PAGO");
+        setDespesasMensais(tudoPago ? { mes: proximo, itens: fixas(oProximo) } : { mes: mesAtual(), itens: doMes });
+        setProximoMes(oProximo);
       })
-      .then(setDespesasMensais)
-      .catch(() => setDespesasMensais(null));
+      .catch(() => {
+        setDespesasMensais(null);
+        setProximoMes(null);
+      });
   }, [mes]);
 
   useEffect(() => {
@@ -142,6 +146,7 @@ export default function PainelPage() {
           contas={contas}
           recentes={recentes}
           despesasMensais={despesasMensais}
+          proximoMes={proximoMes}
         />
       )}
 

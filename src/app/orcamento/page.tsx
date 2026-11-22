@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { AppShell, Titulo } from "@/components/app-shell";
 import { ChipSituacao, FormMovimento, ModalPagar, ModalTransferir } from "@/components/orcamento";
@@ -21,15 +22,30 @@ import { brl, dataBr, diaMes, hojeIso, mesAtual, mesCurto } from "@/lib/format";
 import { useDadosBase } from "@/lib/use-dados-base";
 import { useSessaoObrigatoria } from "@/lib/use-sessao";
 
+/** Mês ?mes=2026-12 vindo do painel. Via useSearchParams (com Suspense): numa navegação pelo
+ * Link, window.location ainda tem a URL anterior quando a página é desenhada. */
+function mesValido(m: string | null): string | null {
+  return m && /^\d{4}-\d{2}$/.test(m) ? m : null;
+}
+
 type Pagando =
   | { tipo: "movimento"; m: Movimento }
   | { tipo: "fatura"; f: FaturaOrcamento };
 
 /** Tela do mês: receitas, despesas e faturas (previsto x realizado), saldo de hoje e previsto. */
 export default function OrcamentoPage() {
+  return (
+    <Suspense>
+      <OrcamentoPageConteudo />
+    </Suspense>
+  );
+}
+
+function OrcamentoPageConteudo() {
+  const mesDaUrl = mesValido(useSearchParams().get("mes"));
   const sessao = useSessaoObrigatoria();
   const { categorias, recarregar: recarregarBase } = useDadosBase(!!sessao);
-  const [mes, setMes] = useState(mesAtual);
+  const [mes, setMes] = useState(() => mesDaUrl ?? mesAtual());
   const [dados, setDados] = useState<Orcamento | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [form, setForm] = useState<{ tipo: TipoMovimento; m: Movimento | null } | null>(null);

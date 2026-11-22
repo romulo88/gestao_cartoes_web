@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { AppShell, Titulo } from "@/components/app-shell";
 import { SeletorMes } from "@/components/seletor-mes";
 import { Bolinha, Cartao, Erro } from "@/components/ui";
@@ -14,17 +15,25 @@ const SITUACAO: Record<SituacaoFatura, { texto: string; icone: string; classe: s
   vencida: { texto: "Venceu", icone: "●", classe: "bg-slate-100 text-slate-600" },
 };
 
-/** Mês ?mes=2026-12 vindo do painel; lido direto da URL (sem useSearchParams, que exigiria
- * Suspense só para isso). */
-function mesDaUrl(): string | null {
-  const m = new URLSearchParams(window.location.search).get("mes");
+/** Mês ?mes=2026-12 vindo do painel. Via useSearchParams (com Suspense): numa navegação pelo
+ * Link, window.location ainda tem a URL anterior quando a página é desenhada. */
+function mesValido(m: string | null): string | null {
   return m && /^\d{4}-\d{2}$/.test(m) ? m : null;
 }
 
 export default function FaturasPage() {
+  return (
+    <Suspense>
+      <FaturasPageConteudo />
+    </Suspense>
+  );
+}
+
+function FaturasPageConteudo() {
+  const mesDaUrl = mesValido(useSearchParams().get("mes"));
   const sessao = useSessaoObrigatoria();
   // ?mes= vindo do painel; senão, a fatura em aberto hoje (vem do backend).
-  const [mes, setMes] = useState<string | null>(() => (typeof window === "undefined" ? null : mesDaUrl()));
+  const [mes, setMes] = useState<string | null>(mesDaUrl);
   const [atual, setAtual] = useState<string | null>(null);
   const [dados, setDados] = useState<FaturasDoMes | null>(null);
   const [erro, setErro] = useState<string | null>(null);
