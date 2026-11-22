@@ -8,7 +8,8 @@ import type { Atividade, Conta, Dashboard, FaturasDoMes, Movimento } from "@/lib
 import { brl, diaMes, mesAtual, mesCurto } from "@/lib/format";
 
 /** Total das despesas mensais (aluguel, escola...) do mês, quanto já foi pago e o que falta. */
-function CardDespesasMensais({ itens }: { itens: Movimento[] }) {
+function CardDespesasMensais({ mes, itens }: { mes: string; itens: Movimento[] }) {
+  const proximo = mes !== mesAtual();
   const total = itens.reduce((s, m) => s + m.valor, 0);
   const pagas = itens.filter((m) => m.situacao === "PAGO");
   const pago = pagas.reduce((s, m) => s + m.valor, 0);
@@ -18,7 +19,9 @@ function CardDespesasMensais({ itens }: { itens: Movimento[] }) {
     <Link href="/contas-fixas" className="block rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-slate-300 hover:bg-slate-50">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-slate-500">Despesas mensais de {mesCurto(mesAtual())}</p>
+          <p className="text-xs font-medium text-slate-500">Despesas mensais de {mesCurto(mes)}
+            {proximo && <span className="ml-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700">{mesCurto(mesAtual())} tudo pago ✓</span>}
+          </p>
           <p className="mt-1 text-2xl font-semibold text-slate-900">{itens.length ? brl(total) : "—"}</p>
           <p className="mt-1 text-xs text-slate-500">
             {itens.length === 0
@@ -62,7 +65,7 @@ export function PainelVisao({
   /** "Últimos 7 dias" (undefined = não mostra a seção, caso do link compartilhado). */
   recentes?: Atividade[] | null;
   /** Meses das contas fixas de despesa no mês corrente (undefined = não mostra, caso do link). */
-  despesasMensais?: Movimento[] | null;
+  despesasMensais?: { mes: string; itens: Movimento[] } | null;
   somenteLeitura?: boolean;
 }) {
   const itensPorCategoria = useMemo(() => (faturas ? agruparPorCategoria(faturas) : null), [faturas]);
@@ -105,7 +108,7 @@ export function PainelVisao({
       )}
 
       {/* Despesas mensais (contas fixas) do mês corrente: o card inteiro leva à tela delas. */}
-      {despesasMensais && <CardDespesasMensais itens={despesasMensais} />}
+      {despesasMensais && <CardDespesasMensais mes={despesasMensais.mes} itens={despesasMensais.itens} />}
 
       {/* Números do mês */}
       <div className="grid gap-4 sm:grid-cols-2">

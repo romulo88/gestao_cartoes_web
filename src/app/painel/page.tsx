@@ -22,7 +22,7 @@ import {
   orcamentoDoMes,
   TipoMovimento,
 } from "@/lib/api";
-import { mesAtual } from "@/lib/format";
+import { mesAtual, somarMeses } from "@/lib/format";
 import { useDadosBase } from "@/lib/use-dados-base";
 import { useSessaoObrigatoria } from "@/lib/use-sessao";
 
@@ -38,7 +38,7 @@ export default function PainelPage() {
   const [faturas, setFaturas] = useState<FaturasDoMes | null>(null);
   const [contas, setContas] = useState<Conta[] | null>(null);
   const [recentes, setRecentes] = useState<Atividade[] | null>(null);
-  const [despesasMensais, setDespesasMensais] = useState<Movimento[] | null>(null);
+  const [despesasMensais, setDespesasMensais] = useState<{ mes: string; itens: Movimento[] } | null>(null);
   // Lançar direto do painel (menos cliques): Pix/débito sai da conta na hora; despesa mensal vira
   // conta fixa (espera o "Paguei"); receita avulsa entra na hora.
   const [movimento, setMovimento] = useState<{ tipo: TipoMovimento; modo?: "debito" | "mensal" } | null>(null);
@@ -73,9 +73,19 @@ export default function PainelPage() {
     atividadesRecentes(7)
       .then(setRecentes)
       .catch(() => setRecentes(null));
-    // Despesas mensais = meses das contas fixas de despesa no mês do calendário.
+    // Despesas mensais = meses das contas fixas de despesa no mês do calendário; com todas já
+    // pagas, o card passa a mostrar o mês seguinte (o que vem por aí).
+    const fixas = (o: { despesas: Movimento[] }) => o.despesas.filter((d) => d.recorrenteId != null);
     orcamentoDoMes(mesAtual())
-      .then((o) => setDespesasMensais(o.despesas.filter((d) => d.recorrenteId != null)))
+      .then(async (o) => {
+        const doMes = fixas(o);
+        if (doMes.length > 0 && doMes.every((d) => d.situacao === "PAGO")) {
+          const proximo = somarMeses(mesAtual(), 1);
+          return { mes: proximo, itens: fixas(await orcamentoDoMes(proximo)) };
+        }
+        return { mes: mesAtual(), itens: doMes };
+      })
+      .then(setDespesasMensais)
       .catch(() => setDespesasMensais(null));
   }, [mes]);
 
