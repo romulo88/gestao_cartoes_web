@@ -342,7 +342,9 @@ export const excluirRecorrencia = (id: number) => chamar<void>(`/api/recorrencia
 
 // ---------- Orçamento: contas, movimentos, contas fixas, tela do mês ----------
 
-export type TipoConta = "CORRENTE" | "POUPANCA" | "DINHEIRO";
+export type TipoConta = "CORRENTE" | "POUPANCA" | "DINHEIRO" | "INVESTIMENTO";
+/** Contas do dia a dia (o resto - poupança e investimento - fica em "Demais contas" no painel). */
+export const TIPOS_DIA_A_DIA: readonly TipoConta[] = ["CORRENTE", "DINHEIRO"];
 export type Conta = {
   id: number;
   nome: string;

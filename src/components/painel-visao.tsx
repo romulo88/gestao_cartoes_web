@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { agruparPorCategoria, BarraLimite, BarrasCategorias, GraficoMeses, RoscasPorCartao } from "@/components/graficos";
 import { Bolinha, Cartao } from "@/components/ui";
+import { TIPOS_DIA_A_DIA } from "@/lib/api";
 import type { Atividade, Conta, Dashboard, FaturasDoMes, Movimento, Orcamento } from "@/lib/api";
 import { brl, diaMes, mesAtual, mesCurto } from "@/lib/format";
 
@@ -111,39 +112,57 @@ export function PainelVisao({
   const itensPorCategoria = useMemo(() => (faturas ? agruparPorCategoria(faturas) : null), [faturas]);
   const variacao = dados.totalMesAnterior > 0 ? ((dados.totalMes - dados.totalMesAnterior) / dados.totalMesAnterior) * 100 : null;
   const contasAtivas = (contas ?? []).filter((c) => c.ativa);
-  const saldoTotal = contasAtivas.reduce((s, c) => s + c.saldo, 0);
+  // Dia a dia (corrente + dinheiro) em destaque; poupança e investimento em "Demais contas".
+  const correntes = contasAtivas.filter((c) => TIPOS_DIA_A_DIA.includes(c.tipo));
+  const demais = contasAtivas.filter((c) => !TIPOS_DIA_A_DIA.includes(c.tipo));
+  const soma = (l: Conta[]) => l.reduce((s, c) => s + c.saldo, 0);
+  const pilula = (c: Conta) => (
+    <Link
+      key={c.id}
+      href={`/extrato?conta=${c.id}`}
+      className="flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-200"
+    >
+      <Bolinha cor={c.cor} /> {c.nome}
+      <span className={`font-medium ${c.saldo < 0 ? "text-red-700" : "text-slate-900"}`}>{brl(c.saldo)}</span>
+    </Link>
+  );
 
   return (
     <div className="space-y-6">
       {/* Saldos das contas (só no painel do dono - o link compartilhado não recebe `contas`). */}
       {contas && (
         <Cartao>
-          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-            <div>
-              <p className="text-xs font-medium text-slate-500">Saldo nas contas hoje</p>
-              <p className={`mt-1 text-2xl font-semibold ${saldoTotal < 0 ? "text-red-700" : "text-slate-900"}`}>
-                {contasAtivas.length ? brl(saldoTotal) : "—"}
-              </p>
-            </div>
-            {contasAtivas.length === 0 ? (
+          {contasAtivas.length === 0 ? (
+            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+              <div>
+                <p className="text-xs font-medium text-slate-500">Saldo nas contas correntes hoje</p>
+                <p className="mt-1 text-2xl font-semibold text-slate-900">—</p>
+              </div>
               <Link href="/contas" className="text-sm text-blue-600 hover:underline">
                 Cadastre suas contas para ver os saldos →
               </Link>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                {contasAtivas.map((c) => (
-                  <Link
-                    key={c.id}
-                    href={`/extrato?conta=${c.id}`}
-                    className="flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-200"
-                  >
-                    <Bolinha cor={c.cor} /> {c.nome}
-                    <span className={`font-medium ${c.saldo < 0 ? "text-red-700" : "text-slate-900"}`}>{brl(c.saldo)}</span>
-                  </Link>
-                ))}
+            </div>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+                <div>
+                  <p className="text-xs font-medium text-slate-500">Saldo nas contas correntes hoje</p>
+                  <p className={`mt-1 text-2xl font-semibold ${soma(correntes) < 0 ? "text-red-700" : "text-slate-900"}`}>
+                    {correntes.length ? brl(soma(correntes)) : "—"}
+                  </p>
+                </div>
+                {correntes.length > 0 && <div className="flex flex-wrap gap-2">{correntes.map(pilula)}</div>}
               </div>
-            )}
-          </div>
+              {demais.length > 0 && (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-slate-100 pt-3">
+                  <p className="text-sm text-slate-500">
+                    Demais contas: <strong className={soma(demais) < 0 ? "text-red-700" : "text-slate-900"}>{brl(soma(demais))}</strong>
+                  </p>
+                  <div className="flex flex-wrap gap-2">{demais.map(pilula)}</div>
+                </div>
+              )}
+            </>
+          )}
         </Cartao>
       )}
 

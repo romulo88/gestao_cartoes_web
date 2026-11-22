@@ -18,7 +18,7 @@ import {
 } from "@/lib/api";
 import { brl, dataBr, diaMes, hojeIso, lerValor, valorParaInput } from "@/lib/format";
 
-export const NOME_TIPO_CONTA = { CORRENTE: "Conta corrente", POUPANCA: "Poupança", DINHEIRO: "Dinheiro" } as const;
+export const NOME_TIPO_CONTA = { CORRENTE: "Conta corrente", POUPANCA: "Poupança", DINHEIRO: "Dinheiro", INVESTIMENTO: "Investimento" } as const;
 
 /** Situação com ícone + texto (nunca só a cor). */
 export function ChipSituacao({ situacao, pagoEm, receita }: { situacao: Situacao; pagoEm?: string | null; receita?: boolean }) {
