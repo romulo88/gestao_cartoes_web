@@ -16,6 +16,7 @@ import {
   orcamentoDoMes,
   pagarFatura,
   pagarMovimento,
+  TIPOS_DIA_A_DIA,
   TipoMovimento,
 } from "@/lib/api";
 import { brl, dataBr, diaMes, hojeIso, mesAtual, mesCurto } from "@/lib/format";
@@ -68,6 +69,8 @@ function OrcamentoPageConteudo() {
   if (!sessao) return null;
 
   const contas = dados?.contas ?? [];
+  // O saldo do orçamento é só das contas do dia a dia; poupança e investimento ficam de fora.
+  const correntes = contas.filter((c) => c.ativa && TIPOS_DIA_A_DIA.includes(c.tipo));
   const fimDoMes = new Date(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0).getDate();
 
   async function desfazer(acao: () => Promise<unknown>, texto: string) {
@@ -211,9 +214,9 @@ function OrcamentoPageConteudo() {
         <div className="space-y-5">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Cartao>
-              <p className="text-xs font-medium text-slate-500">Saldo hoje</p>
+              <p className="text-xs font-medium text-slate-500">Saldo nas contas correntes</p>
               <p className="mt-1 text-2xl font-semibold text-slate-900">{brl(dados.saldoHoje)}</p>
-              <p className="mt-1 text-xs text-slate-500">{contas.length} conta(s)</p>
+              <p className="mt-1 text-xs text-slate-500">hoje · {correntes.length} conta(s), sem poupança/investimento</p>
             </Cartao>
             <Cartao>
               <p className="text-xs font-medium text-slate-500">Receitas de {mesCurto(mes)}</p>
@@ -247,14 +250,12 @@ function OrcamentoPageConteudo() {
                 ◷ vence em até 7 dias: {dados.proximos7Dias.quantidade} · {brl(dados.proximos7Dias.total)}
               </span>
             )}
-            {contas
-              .filter((c) => c.ativa)
-              .map((c) => (
-                <Link key={c.id} href={`/extrato?conta=${c.id}`} className="flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-slate-700 hover:bg-slate-200">
-                  <Bolinha cor={c.cor} /> {c.nome}
-                  {c.padrao && <span className="text-slate-400">(padrão)</span>} {brl(c.saldo)}
-                </Link>
-              ))}
+            {correntes.map((c) => (
+              <Link key={c.id} href={`/extrato?conta=${c.id}`} className="flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-slate-700 hover:bg-slate-200">
+                <Bolinha cor={c.cor} /> {c.nome}
+                {c.padrao && <span className="text-slate-400">(padrão)</span>} {brl(c.saldo)}
+              </Link>
+            ))}
             <Link href="/contas-fixas" className="rounded-full px-3 py-1 text-blue-600 hover:bg-blue-50">
               ↻ Contas fixas
             </Link>
