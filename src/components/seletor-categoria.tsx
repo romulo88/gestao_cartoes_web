@@ -78,21 +78,23 @@ export function SeletorCategoria({
 
   if (criando) {
     return (
+      // Campo na largura toda e botões pequenos embaixo: em meia coluna (modal de despesa) o
+      // campo ao lado de dois botões ficava espremido.
       <div>
-        <div className="flex gap-2">
-          <Input
-            value={nome}
-            onChange={(e) => setNome(e.target.value)}
-            onKeyDown={teclas}
-            placeholder="Nome da nova categoria"
-            maxLength={60}
-            autoFocus
-            aria-label="Nome da nova categoria"
-          />
-          <Button type="button" onClick={criar} disabled={salvando} className="shrink-0 !px-4">
-            {salvando ? "..." : "Criar"}
+        <Input
+          value={nome}
+          onChange={(e) => setNome(e.target.value)}
+          onKeyDown={teclas}
+          placeholder="Nome da nova categoria"
+          maxLength={60}
+          autoFocus
+          aria-label="Nome da nova categoria"
+        />
+        <div className="mt-2 flex gap-2">
+          <Button type="button" onClick={criar} disabled={salvando} className="!px-4 !py-1.5 !text-xs">
+            {salvando ? "Criando..." : "Criar"}
           </Button>
-          <Button type="button" variant="secondary" onClick={cancelar} className="shrink-0 !px-4">
+          <Button type="button" variant="secondary" onClick={cancelar} className="!px-4 !py-1.5 !text-xs">
             Cancelar
           </Button>
         </div>
