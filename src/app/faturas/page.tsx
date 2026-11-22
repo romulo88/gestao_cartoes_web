@@ -123,33 +123,8 @@ export default function FaturasPage() {
                             </tr>
                           </thead>
                           <tbody>
-                            {f.itens.map((i) => (
-                              <tr key={`${i.compraId}-${i.numeroParcela}`} className="border-t border-slate-100">
-                                <td className="py-2 text-slate-500">{dataBr(i.dataCompra).slice(0, 5)}</td>
-                                <td className="py-2 pr-2 text-slate-900">
-                                  <span className="block truncate">{i.descricao}</span>
-                                  {i.qtdParcelas > 1 && (
-                                    <span className="block text-xs text-slate-500 sm:hidden">
-                                      parcela {i.numeroParcela}/{i.qtdParcelas}
-                                    </span>
-                                  )}
-                                </td>
-                                <td className="hidden py-2 sm:table-cell">
-                                  {i.categoria ? (
-                                    <span className="flex items-center gap-1.5 text-slate-600">
-                                      <Bolinha cor={i.categoria.cor} /> {i.categoria.nome}
-                                    </span>
-                                  ) : (
-                                    <span className="text-slate-300">—</span>
-                                  )}
-                                </td>
-                                <td className="hidden py-2 text-center text-slate-500 sm:table-cell">
-                                  {i.qtdParcelas > 1 ? `${i.numeroParcela}/${i.qtdParcelas}` : "à vista"}
-                                </td>
-                                <td className="py-2 text-right text-slate-900">{brl(i.valor)}</td>
-                              </tr>
-                            ))}
-                            {/* Recorrentes que ainda vão ser lançados: listrados, fora do total. */}
+                            {/* Recorrentes que ainda vão ser lançados: listrados, fora do total. Vêm
+                                no topo: são cobranças futuras e a lista vai da mais recente à mais antiga. */}
                             {f.previstos.map((i) => (
                               <tr
                                 key={`prev-${i.recorrenciaId}-${i.dataCobranca}-${i.numeroParcela}`}
@@ -183,6 +158,32 @@ export default function FaturasPage() {
                                   {i.qtdParcelas > 1 ? `${i.numeroParcela}/${i.qtdParcelas}` : "à vista"}
                                 </td>
                                 <td className="py-2 text-right">{brl(i.valor)}</td>
+                              </tr>
+                            ))}
+                            {f.itens.map((i) => (
+                              <tr key={`${i.compraId}-${i.numeroParcela}`} className="border-t border-slate-100">
+                                <td className="py-2 text-slate-500">{dataBr(i.dataCompra).slice(0, 5)}</td>
+                                <td className="py-2 pr-2 text-slate-900">
+                                  <span className="block truncate">{i.descricao}</span>
+                                  {i.qtdParcelas > 1 && (
+                                    <span className="block text-xs text-slate-500 sm:hidden">
+                                      parcela {i.numeroParcela}/{i.qtdParcelas}
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="hidden py-2 sm:table-cell">
+                                  {i.categoria ? (
+                                    <span className="flex items-center gap-1.5 text-slate-600">
+                                      <Bolinha cor={i.categoria.cor} /> {i.categoria.nome}
+                                    </span>
+                                  ) : (
+                                    <span className="text-slate-300">—</span>
+                                  )}
+                                </td>
+                                <td className="hidden py-2 text-center text-slate-500 sm:table-cell">
+                                  {i.qtdParcelas > 1 ? `${i.numeroParcela}/${i.qtdParcelas}` : "à vista"}
+                                </td>
+                                <td className="py-2 text-right text-slate-900">{brl(i.valor)}</td>
                               </tr>
                             ))}
                           </tbody>
