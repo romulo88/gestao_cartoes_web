@@ -96,7 +96,7 @@ jobs:
             # flock serializa os dois repositorios entre si: 'compose up' simultaneos no
             # mesmo projeto disputam a criacao de rede/volume.
             flock /tmp/condominio-deploy.lock bash -c '
-              cd /home/deploy/cartoes
+              cd /opt/cartoes
               docker compose pull cartoes-web
               docker compose up -d cartoes-web
               docker image prune -f
@@ -137,5 +137,5 @@ jobs:
             sleep 10
           done
           echo "O site nao respondeu 200 em 5 minutos. Suspeitos: router do Traefik (PathPrefix /minhasfinancas)"
-          echo "ou certresolver errado no /home/deploy/cartoes/docker-compose.yml."
+          echo "ou certresolver errado no /opt/cartoes/docker-compose.yml."
           exit 1
