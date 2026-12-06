@@ -9,6 +9,10 @@ import type { NextConfig } from "next";
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8081";
 
 const nextConfig: NextConfig = {
+  // Subcaminho de produção ("/minhasfinancas") - decisão de BUILD (build-arg
+  // NEXT_PUBLIC_BASE_PATH no Dockerfile/workflow), igual ao BACKEND_URL. Vazio em dev local.
+  // Com basePath o proxy abaixo também passa a existir sob o prefixo (/minhasfinancas/api/*).
+  basePath: process.env.NEXT_PUBLIC_BASE_PATH || undefined,
   output: "standalone",
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${BACKEND_URL}/api/:path*` }];
