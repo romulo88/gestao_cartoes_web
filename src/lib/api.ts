@@ -246,8 +246,9 @@ async function chamar<T>(caminho: string, init: RequestInit = {}, token?: string
     }
     throw new ApiError(res.status, msg);
   }
-  if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
+  // 204, e também 201 sem corpo (transferência, ajuste de saldo): nada para ler.
+  const texto = await res.text();
+  return (texto ? JSON.parse(texto) : undefined) as T;
 }
 
 const json = (body: unknown) => JSON.stringify(body);
