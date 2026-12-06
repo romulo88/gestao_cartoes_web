@@ -47,6 +47,7 @@ jobs:
           # imagem - nao adianta definir no compose. Ver o comentario no Dockerfile.
           build-args: |
             BACKEND_URL=http://cartoes-backend:8081
+            NEXT_PUBLIC_BASE_PATH=/minhasfinancas
           tags: |
             ${{ env.IMAGEM }}:latest
             ${{ env.IMAGEM }}:${{ github.sha }}
@@ -95,7 +96,7 @@ jobs:
             # flock serializa os dois repositorios entre si: 'compose up' simultaneos no
             # mesmo projeto disputam a criacao de rede/volume.
             flock /tmp/condominio-deploy.lock bash -c '
-              cd /opt/cartoes
+              cd /home/deploy/cartoes
               docker compose pull cartoes-web
               docker compose up -d cartoes-web
               docker image prune -f
@@ -130,11 +131,11 @@ jobs:
       - name: Conferir o site publico
         run: |
           for i in $(seq 1 30); do
-            codigo=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 https://cartoes.romtechsolucoes.com.br/login || true)
+            codigo=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 https://romtechsolucoes.com.br/minhasfinancas/login || true)
             echo "tentativa $i: HTTP $codigo"
             if [ "$codigo" = "200" ]; then echo "Site no ar."; exit 0; fi
             sleep 10
           done
-          echo "O site nao respondeu 200 em 5 minutos. Suspeitos: registro A de cartoes"
-          echo "ausentes, ou certificado Let's Encrypt nao emitido."
+          echo "O site nao respondeu 200 em 5 minutos. Suspeitos: router do Traefik (PathPrefix /minhasfinancas)"
+          echo "ou certresolver errado no /home/deploy/cartoes/docker-compose.yml."
           exit 1

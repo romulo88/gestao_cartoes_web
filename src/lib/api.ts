@@ -1,8 +1,10 @@
 // Client da API (Spring Boot). Mesma origem do site: o Next faz proxy de /api/* para o
 // backend (ver next.config.ts).
+import { BASE_PATH } from "./base-path";
 import { aparelhoAtual, getSessaoSnapshot, guardarTokenRenovado, limparSessao, tokenAtual } from "./session";
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
+// Com `basePath`, o proxy /api/* fica sob o prefixo (/minhasfinancas/api/*).
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? BASE_PATH;
 
 // ---------- Tipos (espelham os DTOs do backend) ----------
 
@@ -509,7 +511,7 @@ export const criarCompartilhamento = (nome: string) =>
 export const revogarCompartilhamento = (id: number) => chamar<void>(`/api/compartilhamentos/${id}`, { method: "DELETE" });
 
 /** Link que o dono manda. O token vai depois do # (nunca chega a servidor nenhum na URL). */
-export const linkCompartilhamento = (token: string) => `${window.location.origin}/ver#${token}`;
+export const linkCompartilhamento = (token: string) => `${window.location.origin}${BASE_PATH}/ver#${token}`;
 
 /** Chamadas da página pública: sem sessão, token no header. Não mexe na sessão de quem
  * estiver logado no mesmo navegador. */
