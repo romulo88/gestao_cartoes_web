@@ -1,7 +1,8 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { AppShell, Titulo } from "@/components/app-shell";
 import { NOME_TIPO_CONTA, ValorComSinal } from "@/components/orcamento";
 import { SeletorMes } from "@/components/seletor-mes";
@@ -10,16 +11,24 @@ import { ajustarSaldo, excluirAjuste, excluirTransferencia, Extrato, extratoCont
 import { brl, dataBr, hojeIso, lerValor, mesAtual, valorParaInput } from "@/lib/format";
 import { useSessaoObrigatoria } from "@/lib/use-sessao";
 
-/** ?conta=ID vindo de Contas/Orçamento; lido direto da URL (sem useSearchParams/Suspense). */
-function contaDaUrl(): number | null {
-  const v = new URLSearchParams(window.location.search).get("conta");
+/** ?conta=ID vindo de Contas/Orçamento/Painel. Via useSearchParams (com Suspense): numa
+ * navegação pelo Link, window.location ainda tem a URL da página anterior. */
+function contaValida(v: string | null): number | null {
   return v && /^\d+$/.test(v) ? Number(v) : null;
 }
 
-/** Extrato de uma conta no mês, com saldo linha a linha e ajuste de saldo. */
 export default function ExtratoPage() {
+  return (
+    <Suspense>
+      <ExtratoConteudo />
+    </Suspense>
+  );
+}
+
+/** Extrato de uma conta no mês, com saldo linha a linha e ajuste de saldo. */
+function ExtratoConteudo() {
   const sessao = useSessaoObrigatoria();
-  const [contaId] = useState<number | null>(() => (typeof window === "undefined" ? null : contaDaUrl()));
+  const contaId = contaValida(useSearchParams().get("conta"));
   const [mes, setMes] = useState(mesAtual);
   const [dados, setDados] = useState<Extrato | null>(null);
   const [erro, setErro] = useState<string | null>(null);
