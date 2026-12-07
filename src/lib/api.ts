@@ -346,6 +346,8 @@ export const listarCompras = (f: {
   categoriaId?: number | null;
   busca?: string;
   emAberto?: boolean;
+  /** Só as marcadas como despesa fixa e lançadas à mão (sem recorrência). */
+  fixas?: boolean;
   pagina?: number;
 }) => chamar<Pagina<Compra>>(`/api/compras${query(f)}`);
 

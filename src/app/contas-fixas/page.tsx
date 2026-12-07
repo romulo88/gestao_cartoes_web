@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { AppShell, Titulo } from "@/components/app-shell";
 import { SelectConta } from "@/components/orcamento";
@@ -8,13 +9,17 @@ import { Bolinha, Button, Campo, Cartao, Erro, Input, InputValor, Modal, Select 
 import {
   atualizarContaFixa,
   Categoria,
+  Compra,
   Conta,
   ContaFixa,
   ContaFixaRequest,
   criarContaFixa,
   excluirContaFixa,
+  listarCompras,
   listarContas,
   listarContasFixas,
+  listarRecorrencias,
+  Recorrencia,
   TipoMovimento,
 } from "@/lib/api";
 import { brl, lerValor, mesAtual, mesCurto, valorParaInput } from "@/lib/format";
@@ -27,6 +32,8 @@ export default function ContasFixasPage() {
   const { categorias, recarregar } = useDadosBase(!!sessao);
   const [lista, setLista] = useState<ContaFixa[] | null>(null);
   const [contas, setContas] = useState<Conta[]>([]);
+  const [recorrentesFixas, setRecorrentesFixas] = useState<Recorrencia[] | null>(null);
+  const [comprasFixas, setComprasFixas] = useState<Compra[] | null>(null);
   const [editando, setEditando] = useState<ContaFixa | "nova" | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -34,6 +41,27 @@ export default function ContasFixasPage() {
     listarContasFixas().then(setLista).catch((e) => setErro(e.message));
     listarContas().then(setContas).catch(() => setContas([]));
   }
+
+  // Despesas fixas que estão no cartão: recorrências fixas em vigor e compras marcadas "fixa"
+  // com parcela a vencer. Só para ver - editam-se em Recorrentes e Lançamentos.
+  useEffect(() => {
+    if (!sessao) return;
+    listarRecorrencias()
+      .then((rs) => setRecorrentesFixas(rs.filter((r) => r.fixa && r.ativa && !r.encerrada)))
+      .catch(() => setRecorrentesFixas([]));
+    (async () => {
+      const todas: Compra[] = [];
+      for (let pagina = 0; ; pagina++) {
+        const p = await listarCompras({ fixas: true, emAberto: true, pagina });
+        // Filtra aqui também: um backend sem o parâmetro `fixas` devolve todas as compras.
+        todas.push(...p.itens.filter((c) => c.fixa && c.recorrenciaId == null));
+        if (pagina + 1 >= p.totalPaginas) break;
+      }
+      return todas;
+    })()
+      .then(setComprasFixas)
+      .catch(() => setComprasFixas([]));
+  }, [sessao]);
 
   useEffect(() => {
     if (sessao) carregar();
@@ -86,6 +114,7 @@ export default function ContasFixasPage() {
         {grupo("RECEITA", "Receitas")}
         {grupo("DESPESA", "Despesas")}
       </div>
+      <FixasNoCartao recorrentes={recorrentesFixas} compras={comprasFixas} />
 
       {editando && (
         <FormContaFixa
@@ -102,6 +131,62 @@ export default function ContasFixasPage() {
         />
       )}
     </AppShell>
+  );
+}
+
+/** Recorrências e compras de cartão marcadas como despesa fixa. Ficam fora dos totais acima:
+ * o valor já entra na fatura (igual a "Fixas no cartão" do Orçamento). */
+function FixasNoCartao({ recorrentes, compras }: { recorrentes: Recorrencia[] | null; compras: Compra[] | null }) {
+  if (!recorrentes || !compras) return null;
+  const total = recorrentes.reduce((s, r) => s + r.valorMensal, 0) + compras.reduce((s, c) => s + c.valorParcela, 0);
+
+  const linha = (key: string, href: string, descricao: string, detalhe: (string | null)[], cartao: Compra["cartao"], valor: number) => (
+    <li key={key}>
+      <Link href={href} className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-slate-50">
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm text-slate-900">{descricao}</span>
+          <span className="flex items-center gap-1.5 truncate text-xs text-slate-500">
+            <Bolinha cor={cartao.cor} />
+            {[cartao.nome, ...detalhe].filter(Boolean).join(" · ")}
+          </span>
+        </span>
+        <span className="shrink-0 text-sm text-slate-900">{brl(valor)}</span>
+      </Link>
+    </li>
+  );
+
+  return (
+    <Cartao className="mt-5 !p-0">
+      <h2 className="px-5 pt-4 text-sm font-semibold text-slate-900">Fixas no cartão</h2>
+      <p className="px-5 text-xs text-slate-500">
+        Recorrências e compras marcadas como despesa fixa: {brl(total)} por mês. Já estão nas faturas, por isso ficam fora dos totais acima.
+      </p>
+      <ul className="mt-2 divide-y divide-slate-100">
+        {recorrentes.map((r) =>
+          linha(
+            `r${r.id}`,
+            "/recorrentes",
+            r.descricao,
+            [r.periodicidade === "ANUAL" ? `anual de ${brl(r.valor)}` : "recorrente mensal", r.dataFim ? `até ${mesCurto(r.dataFim.slice(0, 7))}` : null],
+            r.cartao,
+            r.valorMensal,
+          ),
+        )}
+        {compras.map((c) =>
+          linha(
+            `c${c.id}`,
+            "/lancamentos",
+            c.descricao,
+            [c.qtdParcelas > 1 ? `${c.parcelasRestantes} de ${c.qtdParcelas} parcelas a vencer` : "à vista", `até ${mesCurto(c.ultimaFatura.slice(0, 7))}`],
+            c.cartao,
+            c.valorParcela,
+          ),
+        )}
+        {recorrentes.length + compras.length === 0 && (
+          <li className="px-5 py-3 text-sm text-slate-400">Nenhuma. Marque “Despesa fixa” numa compra ou recorrência do cartão.</li>
+        )}
+      </ul>
+    </Cartao>
   );
 }
 
