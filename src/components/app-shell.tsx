@@ -11,11 +11,11 @@ import { useRenovacaoSessao } from "@/lib/use-renovacao-sessao";
 const ITENS = [
   { href: "/painel", label: "Painel" },
   { href: "/orcamento", label: "Orçamento" },
-  { href: "/lancamentos", label: "Lançamentos" },
-  { href: "/faturas", label: "Faturas" },
-  { href: "/recorrentes", label: "Recorrentes" },
   { href: "/contas", label: "Contas" },
   { href: "/cartoes", label: "Cartões" },
+  { href: "/lancamentos", label: "Lançamentos" },
+  { href: "/recorrentes", label: "Recorrentes" },
+  { href: "/faturas", label: "Faturas" },
   { href: "/categorias", label: "Categorias" },
 ];
 
