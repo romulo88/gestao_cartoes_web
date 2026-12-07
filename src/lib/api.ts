@@ -501,6 +501,22 @@ export const excluirTransferencia = (id: number) => chamar<void>(`/api/transfere
 
 export const orcamentoDoMes = (mes: string) => chamar<Orcamento>(`/api/orcamento${query({ mes })}`);
 
+/** Mês seguinte nos cards do painel (só o que o card "Já devo em" usa). */
+export type ProximoMesPainel = {
+  mes: string;
+  despesas: Movimento[];
+  faturas: { cartao: Ref; total: number; aberta: boolean; pagamento: { id: number; valor: number; data: string; conta: Ref } | null }[];
+  receitasPrevisto: number;
+};
+
+export type PainelOrcamento = {
+  mesAtual: string;
+  despesasFixasAtual: Movimento[];
+  proximo: ProximoMesPainel;
+};
+
+export const orcamentoDoPainel = () => chamar<PainelOrcamento>("/api/orcamento/painel");
+
 export const criarMovimento = (m: MovimentoRequest) => chamar<Movimento>("/api/movimentos", { method: "POST", body: json(m) });
 export const atualizarMovimento = (id: number, m: MovimentoRequest) =>
   chamar<Movimento>(`/api/movimentos/${id}`, { method: "PUT", body: json(m) });

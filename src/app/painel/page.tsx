@@ -19,11 +19,11 @@ import {
   FaturasDoMes,
   listarContas,
   Movimento,
-  Orcamento,
-  orcamentoDoMes,
+  ProximoMesPainel,
+  orcamentoDoPainel,
   TipoMovimento,
 } from "@/lib/api";
-import { mesAtual, somarMeses } from "@/lib/format";
+import { mesAtual } from "@/lib/format";
 import { useDadosBase } from "@/lib/use-dados-base";
 import { useSessaoObrigatoria } from "@/lib/use-sessao";
 
@@ -39,7 +39,7 @@ export default function PainelPage() {
   const [faturas, setFaturas] = useState<FaturasDoMes | null>(null);
   const [contas, setContas] = useState<Conta[] | null>(null);
   const [recentes, setRecentes] = useState<Atividade[] | null>(null);
-  const [proximoMes, setProximoMes] = useState<Orcamento | null>(null);
+  const [proximoMes, setProximoMes] = useState<ProximoMesPainel | null>(null);
   const [despesasMensais, setDespesasMensais] = useState<{ mes: string; itens: Movimento[] } | null>(null);
   // Lançar direto do painel (menos cliques): Pix/débito sai da conta na hora; despesa mensal vira
   // conta fixa (espera o "Paguei"); receita avulsa entra na hora.
@@ -78,14 +78,18 @@ export default function PainelPage() {
     // Despesas mensais = meses das contas fixas de despesa no mês do calendário; com todas já
     // pagas, o card passa a mostrar o mês seguinte (o que vem por aí).
     // O mês seguinte também alimenta o card "Próximo mês" (tudo o que já vence lá).
-    const fixas = (o: { despesas: Movimento[] }) => o.despesas.filter((d) => d.recorrenteId != null);
-    const proximo = somarMeses(mesAtual(), 1);
-    Promise.all([orcamentoDoMes(mesAtual()), orcamentoDoMes(proximo)])
-      .then(([oAtual, oProximo]) => {
-        const doMes = fixas(oAtual);
+    // Um endpoint leve com os dois meses (antes eram dois Orçamentos inteiros).
+    orcamentoDoPainel()
+      .then((p) => {
+        const doMes = p.despesasFixasAtual ?? [];
+        const proximo = p.proximo;
         const tudoPago = doMes.length > 0 && doMes.every((d) => d.situacao === "PAGO");
-        setDespesasMensais(tudoPago ? { mes: proximo, itens: fixas(oProximo) } : { mes: mesAtual(), itens: doMes });
-        setProximoMes(oProximo);
+        setDespesasMensais(
+          tudoPago
+            ? { mes: proximo.mes, itens: (proximo.despesas ?? []).filter((d) => d.recorrenteId != null) }
+            : { mes: p.mesAtual, itens: doMes },
+        );
+        setProximoMes(proximo);
       })
       .catch(() => {
         setDespesasMensais(null);

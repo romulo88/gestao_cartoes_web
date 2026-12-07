@@ -5,14 +5,14 @@ import Link from "next/link";
 import { agruparPorCategoria, BarraLimite, BarrasCategorias, GraficoMeses, RoscasPorCartao } from "@/components/graficos";
 import { Bolinha, Cartao } from "@/components/ui";
 import { TIPOS_DIA_A_DIA } from "@/lib/api";
-import type { Atividade, Conta, Dashboard, FaturasDoMes, Movimento, Orcamento } from "@/lib/api";
+import type { Atividade, Conta, Dashboard, FaturasDoMes, Movimento, ProximoMesPainel } from "@/lib/api";
 import { brl, diaMes, mesAtual, mesCurto } from "@/lib/format";
 
 /**
  * Tudo o que já vence no mês seguinte (despesas + faturas que vencem nele) contra as receitas
  * previstas - para ajustar os gastos do mês atual. Leva ao Orçamento aberto nesse mês.
  */
-function CardProximoMes({ o }: { o: Orcamento }) {
+function CardProximoMes({ o }: { o: ProximoMesPainel }) {
   const despesas = o.despesas.reduce((s, m) => s + m.valor, 0);
   const faturas = o.faturas.reduce((s, f) => s + (f.pagamento ? f.pagamento.valor : f.total), 0);
   const abertas = o.faturas.filter((f) => f.aberta && !f.pagamento).length;
@@ -106,7 +106,7 @@ export function PainelVisao({
   /** Meses das contas fixas de despesa no mês corrente (undefined = não mostra, caso do link). */
   despesasMensais?: { mes: string; itens: Movimento[] } | null;
   /** Orçamento do mês seguinte, para o card "Já devo em..." (undefined = não mostra, caso do link). */
-  proximoMes?: Orcamento | null;
+  proximoMes?: ProximoMesPainel | null;
   somenteLeitura?: boolean;
 }) {
   const itensPorCategoria = useMemo(() => (faturas ? agruparPorCategoria(faturas) : null), [faturas]);
