@@ -128,6 +128,8 @@ export type ItemFatura = {
   qtdParcelas: number;
   valor: number;
   categoria: Ref | null;
+  /** Despesa fixa (seguro, assinatura): compra marcada ou gerada por recorrência fixa. */
+  fixa: boolean;
 };
 
 /** Parcela de cobrança recorrente que ainda não virou compra (só previsão). */
@@ -139,6 +141,7 @@ export type ItemPrevisto = {
   qtdParcelas: number;
   valor: number;
   categoria: Ref | null;
+  fixa: boolean;
 };
 
 export type SituacaoFatura = "aberta" | "fechada" | "vencida";
@@ -151,13 +154,15 @@ export type Fatura = {
   situacao: SituacaoFatura;
   /** Só o que já foi lançado. */
   total: number;
+  /** Parte do total que é despesa fixa. */
+  totalFixo: number;
   itens: ItemFatura[];
   /** Recorrentes previstos (fora do total). */
   totalPrevisto: number;
   previstos: ItemPrevisto[];
 };
 
-export type FaturasDoMes = { competencia: string; total: number; totalPrevisto: number; faturas: Fatura[] };
+export type FaturasDoMes = { competencia: string; total: number; totalFixo: number; totalPrevisto: number; faturas: Fatura[] };
 
 export type Dashboard = {
   competencia: string;
@@ -306,8 +311,10 @@ export type ProximasFaturas = {
   cartaoId: number;
   desde: string;
   comprometido: number;
+  /** Parte do comprometido que é despesa fixa. */
+  comprometidoFixo: number;
   faturas: number;
-  meses: { competencia: string; total: number; previsto: number }[];
+  meses: { competencia: string; total: number; fixo: number; previsto: number }[];
 };
 
 export const proximasFaturas = () => chamar<ProximasFaturas[]>("/api/cartoes/proximas-faturas");

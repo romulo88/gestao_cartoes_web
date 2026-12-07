@@ -427,6 +427,7 @@ export function ProximasFaturasCartao({ dados, cor, limite }: { dados: ProximasF
   const ALTURA = 56;
   const m = ativo != null ? meses[ativo] : null;
   const temPrevisto = meses.some((x) => x.previsto > 0);
+  const temFixo = dados.comprometidoFixo > 0;
 
   return (
     <div
@@ -442,7 +443,7 @@ export function ProximasFaturasCartao({ dados, cor, limite }: { dados: ProximasF
           <div
             key={x.competencia}
             role="img"
-            aria-label={`${mesCurto(x.competencia)}: ${brl(x.total)}${x.previsto > 0 ? ` + ${brl(x.previsto)} previstos` : ""}`}
+            aria-label={`${mesCurto(x.competencia)}: ${brl(x.total)}${x.fixo > 0 ? ` (fixos ${brl(x.fixo)})` : ""}${x.previsto > 0 ? ` + ${brl(x.previsto)} previstos` : ""}`}
             onPointerEnter={(e) => e.pointerType === "mouse" && setAtivo(i)}
             onClick={() => setAtivo(i)}
             className={`flex h-full flex-1 cursor-default flex-col justify-end rounded-sm ${ativo === i ? "bg-slate-100" : ""}`}
@@ -453,11 +454,15 @@ export function ProximasFaturasCartao({ dados, cor, limite }: { dados: ProximasF
                 style={{ height: Math.max((x.previsto / max) * ALTURA, 3), background: LISTRAS }}
               />
             )}
+            {/* Variável em cima (cor cheia), fixo embaixo (cor clara): o fixo é a base que se repete. */}
             {x.total > 0 && (
               <div
-                className={`w-full ${x.previsto > 0 ? "" : "rounded-t-sm"}`}
-                style={{ height: Math.max((x.total / max) * ALTURA, 2), backgroundColor: cor, opacity: ativo == null || ativo === i ? 1 : 0.5 }}
-              />
+                className={`flex w-full flex-col overflow-hidden ${x.previsto > 0 ? "" : "rounded-t-sm"}`}
+                style={{ height: Math.max((x.total / max) * ALTURA, 2), opacity: ativo == null || ativo === i ? 1 : 0.5 }}
+              >
+                <div className="w-full flex-1" style={{ backgroundColor: cor }} />
+                {x.fixo > 0 && <div className="w-full" style={{ height: `${(x.fixo / x.total) * 100}%`, backgroundColor: cor, opacity: 0.35 }} />}
+              </div>
             )}
           </div>
         ))}
@@ -475,6 +480,12 @@ export function ProximasFaturasCartao({ dados, cor, limite }: { dados: ProximasF
             <span className="font-medium text-slate-900">
               {mesCurto(m.competencia)} · {brl(m.total)}
             </span>
+            {m.fixo > 0 && (
+              <span className="text-slate-500">
+                {" "}
+                (fixos {brl(m.fixo)} · variáveis {brl(m.total - m.fixo)})
+              </span>
+            )}
             {m.previsto > 0 && <span className="text-slate-500"> + {brl(m.previsto)} de recorrentes previstos</span>}
           </>
         ) : (
@@ -482,7 +493,17 @@ export function ProximasFaturasCartao({ dados, cor, limite }: { dados: ProximasF
             Já comprometido: <span className="font-medium text-slate-900">{brl(dados.comprometido)}</span> em {dados.faturas}{" "}
             {dados.faturas === 1 ? "fatura" : "faturas"}
             {limite != null && limite > 0 && <span className="text-slate-500"> · {Math.round((dados.comprometido / limite) * 100)}% do limite</span>}
-            {temPrevisto && <span className="block text-[11px] text-slate-400">Listrado: recorrentes ainda não lançados</span>}
+            {temFixo && (
+              <span className="block text-slate-500">
+                Fixos {brl(dados.comprometidoFixo)} · fora deles{" "}
+                <span className="font-medium text-slate-900">{brl(dados.comprometido - dados.comprometidoFixo)}</span>
+              </span>
+            )}
+            {(temFixo || temPrevisto) && (
+              <span className="block text-[11px] text-slate-400">
+                {[temFixo && "Claro: despesas fixas", temPrevisto && "listrado: recorrentes ainda não lançados"].filter(Boolean).join(" · ")}
+              </span>
+            )}
           </>
         )}
       </p>
