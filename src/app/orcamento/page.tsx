@@ -34,6 +34,57 @@ type Pagando =
   | { tipo: "fatura"; f: FaturaOrcamento };
 
 /** Tela do mês: receitas, despesas e faturas (previsto x realizado), saldo de hoje e previsto. */
+/**
+ * Despesas fixas no cartão (seguro, assinaturas) + custo fixo do mês. Só para ver: o valor já
+ * está na fatura, então não entra em "Despesas + faturas" nem no saldo previsto.
+ */
+function FixasNoCartao({ o }: { o: Orcamento }) {
+  const despesasMensais = o.despesas.filter((d) => d.recorrenteId != null).reduce((s, d) => s + d.valor, 0);
+  // `??`: o front pode entrar no ar antes do backend com a V8 (deploys separados).
+  const fixas = o.fixasCartao ?? [];
+  const totalFixas = o.fixasCartaoTotal ?? 0;
+  return (
+    <Cartao className="min-w-0">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+        <h2 className="text-sm font-semibold text-slate-900">Fixas no cartão</h2>
+        <span className="text-xs text-slate-500">{brl(totalFixas)} · já incluso nas faturas</span>
+      </div>
+      {fixas.length ? (
+        <ul className="mt-2">
+          {fixas.map((f) => (
+            <li key={`${f.compraId != null ? `c${f.compraId}` : `r${f.recorrenciaId}`}-${f.numero}`} className="flex items-center justify-between gap-3 border-t border-slate-100 py-2 text-sm first:border-t-0">
+              <span className="min-w-0">
+                <span className="block truncate text-slate-900">
+                  {f.descricao}
+                  {f.qtdParcelas > 1 && <span className="text-slate-500"> ({f.numero}/{f.qtdParcelas})</span>}
+                </span>
+                <span className="flex items-center gap-1.5 text-xs text-slate-500">
+                  <Bolinha cor={f.cartao.cor} /> {f.cartao.nome}
+                  {f.previsto && <span className="text-slate-400">· previsto</span>}
+                </span>
+              </span>
+              <span className="shrink-0 text-slate-900">{brl(f.valor)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-3 text-sm text-slate-400">
+          Nenhuma. Marque “Despesa fixa” na compra no cartão ou na recorrência (seguro, assinaturas...).
+        </p>
+      )}
+      <div className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-sm">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="font-medium text-slate-900">Custo fixo do mês</span>
+          <span className="font-semibold text-slate-900">{brl(despesasMensais + totalFixas)}</span>
+        </div>
+        <p className="mt-0.5 text-xs text-slate-500">
+          despesas mensais da conta {brl(despesasMensais)} + fixas no cartão {brl(totalFixas)}
+        </p>
+      </div>
+    </Cartao>
+  );
+}
+
 export default function OrcamentoPage() {
   return (
     <Suspense>
@@ -278,6 +329,7 @@ function OrcamentoPageConteudo() {
               dados.despesas.map(linhaMovimento),
             )}
           </div>
+          <FixasNoCartao o={dados} />
           {secao("Faturas de cartão", totalFaturasPago, totalFaturasPrevisto, "Nenhuma fatura vence neste mês.", dados.faturas.map(linhaFatura))}
           {dados.inicioDoControle && (
             <p className="text-xs text-slate-400">

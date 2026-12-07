@@ -59,6 +59,8 @@ export type Compra = {
   ultimaFatura: string;
   parcelasRestantes: number;
   observacao: string | null;
+  /** Despesa fixa: aparece no Orçamento em "Fixas no cartão". */
+  fixa: boolean;
   /** Recorrência que gerou a compra (null = lançada à mão). */
   recorrenciaId: number | null;
   parcelas: Parcela[];
@@ -84,6 +86,8 @@ export type Recorrencia = {
   /** Custo por mês (anual / 12). */
   valorMensal: number;
   observacao: string | null;
+  /** Despesa fixa: aparece no Orçamento em "Fixas no cartão". */
+  fixa: boolean;
 };
 
 export type RecorrenciaRequest = {
@@ -97,6 +101,7 @@ export type RecorrenciaRequest = {
   dataFim: string | null;
   ativa: boolean;
   observacao: string | null;
+  fixa: boolean;
 };
 
 export type CompraRequest = {
@@ -108,6 +113,7 @@ export type CompraRequest = {
   dataCompra: string;
   primeiraFatura: string | null;
   observacao: string | null;
+  fixa: boolean;
 };
 
 export type Pagina<T> = { itens: T[]; pagina: number; totalPaginas: number; totalItens: number };
@@ -463,6 +469,21 @@ export type Orcamento = {
   atrasados: { quantidade: number; total: number };
   proximos7Dias: { quantidade: number; total: number };
   inicioDoControle: string | null;
+  /** Despesas fixas nas faturas do mês: só para ver (o valor já está na fatura). */
+  fixasCartao: FixaCartao[];
+  fixasCartaoTotal: number;
+};
+
+export type FixaCartao = {
+  /** null quando `previsto` (cobrança de recorrência que ainda não virou compra). */
+  compraId: number | null;
+  recorrenciaId: number | null;
+  descricao: string;
+  cartao: Ref;
+  numero: number;
+  qtdParcelas: number;
+  valor: number;
+  previsto: boolean;
 };
 
 export const listarContas = () => chamar<Conta[]>("/api/contas");

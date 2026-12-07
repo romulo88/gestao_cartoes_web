@@ -17,6 +17,7 @@ import {
 } from "@/lib/api";
 import { brl, dataBr, hojeIso, lerValor, mesCurto, valorParaInput } from "@/lib/format";
 import { SeletorCategoria } from "@/components/seletor-categoria";
+import { CheckFixa } from "@/components/form-compra";
 import { useDadosBase } from "@/lib/use-dados-base";
 import { useSessaoObrigatoria } from "@/lib/use-sessao";
 
@@ -98,6 +99,7 @@ export default function RecorrentesPage() {
                       <Bolinha cor={r.categoria.cor} /> {r.categoria.nome}
                     </span>
                   )}
+                  {r.fixa && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">Fixa</span>}
                 </p>
                 {!parada && (
                   <p className="mt-3 text-xs text-slate-500">
@@ -157,6 +159,7 @@ function FormRecorrencia({
   const [categoriaManual, setCategoriaManual] = useState(!!rec);
   const [ativa, setAtiva] = useState(rec?.ativa ?? true);
   const [observacao, setObservacao] = useState(rec?.observacao ?? "");
+  const [fixa, setFixa] = useState(rec?.fixa ?? false);
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
 
@@ -199,6 +202,7 @@ function FormRecorrencia({
       dataFim: dataFim || null,
       ativa,
       observacao: observacao.trim() || null,
+      fixa,
     };
     setSalvando(true);
     try {
@@ -287,6 +291,7 @@ function FormRecorrencia({
           <Campo label="Observação (opcional)">
             <Input value={observacao} onChange={(e) => setObservacao(e.target.value)} maxLength={500} />
           </Campo>
+          <CheckFixa checked={fixa} onChange={setFixa} />
           {rec && (
             <label className="flex items-center gap-2 text-sm text-slate-700">
               <input type="checkbox" checked={ativa} onChange={(e) => setAtiva(e.target.checked)} className="h-4 w-4 accent-slate-900" />

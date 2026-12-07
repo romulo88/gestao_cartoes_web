@@ -21,6 +21,19 @@ import { SeletorCategoria } from "@/components/seletor-categoria";
 /** Modal de lançar/editar compra. Mostra, antes de salvar, em qual fatura cai a 1ª parcela
  * (pelo dia de fechamento do cartão) e permite trocar o mês na mão - é o caso do
  * fechamento antecipado por fim de semana/feriado. */
+/** "Despesa fixa" na compra e na recorrência: lista no Orçamento, em "Fixas no cartão". */
+export function CheckFixa({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="flex items-start gap-2 text-sm text-slate-700">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-slate-900" />
+      <span>
+        Despesa fixa (mostrar no Orçamento)
+        <span className="block text-xs text-slate-500">Seguro, assinatura... Entra no custo fixo do mês; o valor já está na fatura.</span>
+      </span>
+    </label>
+  );
+}
+
 export function FormCompra({
   aberto,
   compra,
@@ -52,6 +65,7 @@ export function FormCompra({
   const [categoriaManual, setCategoriaManual] = useState(!!compra);
   const [origemSugestao, setOrigemSugestao] = useState<OrigemSugestao | null>(null);
   const [observacao, setObservacao] = useState(compra?.observacao ?? "");
+  const [fixa, setFixa] = useState(compra?.fixa ?? false);
   const [faturaManual, setFaturaManual] = useState<string | null>(compra?.primeiraFatura ?? null);
   const [previsao, setPrevisao] = useState<PrevisaoFatura | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -116,6 +130,7 @@ export function FormCompra({
       // Só manda se o usuário escolheu um mês diferente do calculado.
       primeiraFatura: faturaManual && faturaManual !== previsao?.competencia ? faturaManual : null,
       observacao: observacao.trim() || null,
+      fixa,
     };
     setSalvando(true);
     try {
@@ -244,6 +259,12 @@ export function FormCompra({
           <Campo label="Observação (opcional)">
             <Input value={observacao} onChange={(e) => setObservacao(e.target.value)} maxLength={500} />
           </Campo>
+
+          {compra?.recorrenciaId != null ? (
+            <p className="text-xs text-slate-500">Gerada por uma recorrência: marque “Despesa fixa” lá, em Recorrentes.</p>
+          ) : (
+            <CheckFixa checked={fixa} onChange={setFixa} />
+          )}
 
           <Erro mensagem={erro} />
 
