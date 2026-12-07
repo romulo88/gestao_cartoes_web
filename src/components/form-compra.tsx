@@ -169,7 +169,16 @@ export function FormCompra({
             <Campo label="Valor total (R$)">
               <InputValor value={valor} onChange={setValor} required />
             </Campo>
-            <Campo label="Parcelas" dica={valorParcela && qtd > 1 ? `${qtd}x de ${brl(valorParcela)}` : undefined}>
+            <Campo
+              label="Parcelas"
+              dica={
+                Number(parcelas) > 72 ? (
+                  <span className="text-red-600">Máximo 72 parcelas</span>
+                ) : valorParcela && qtd > 1 ? (
+                  `${qtd}x de ${brl(valorParcela)}`
+                ) : undefined
+              }
+            >
               <Input type="number" min={1} max={72} value={parcelas} onChange={(e) => setParcelas(e.target.value)} required />
             </Campo>
           </div>

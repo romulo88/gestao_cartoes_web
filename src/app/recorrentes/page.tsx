@@ -259,7 +259,15 @@ function FormRecorrencia({
             </Campo>
             <Campo
               label="Parcelas por cobrança"
-              dica={valorNum && qtd > 1 ? `${qtd}x de ${brl(Math.floor((valorNum * 100) / qtd) / 100)}` : "Anuidade em 12x: 12"}
+              dica={
+                Number(parcelas) > 72 ? (
+                  <span className="text-red-600">Máximo 72 parcelas</span>
+                ) : valorNum && qtd > 1 ? (
+                  `${qtd}x de ${brl(Math.floor((valorNum * 100) / qtd) / 100)}`
+                ) : (
+                  "Anuidade em 12x: 12"
+                )
+              }
             >
               <Input type="number" min={1} max={72} value={parcelas} onChange={(e) => setParcelas(e.target.value)} required />
             </Campo>
