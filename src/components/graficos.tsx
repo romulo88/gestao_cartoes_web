@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { Dashboard, FaturasDoMes, ItemFatura, Ref } from "@/lib/api";
+import type { Dashboard, FaturasDoMes, ItemFatura, ProximasFaturas, Ref } from "@/lib/api";
 import { brl, diaMes, mesCurto } from "@/lib/format";
 import { Bolinha } from "@/components/ui";
 
@@ -412,6 +412,80 @@ export function RoscasPorCartao({ faturas }: { faturas: FaturasDoMes }) {
       {comGasto.map((f) => (
         <RoscaCartao key={f.cartao.id} cartao={f.cartao} fatias={fatiasDaFatura(f)} />
       ))}
+    </div>
+  );
+}
+
+/** Barras das próximas faturas de um cartão (card da tela Cartões). Fica dentro do card, que é
+ * um botão: o clique no gráfico só escolhe a barra (não abre a edição). Embaixo, o resumo; com
+ * uma barra escolhida (mouse ou toque), o valor daquele mês. */
+export function ProximasFaturasCartao({ dados, cor, limite }: { dados: ProximasFaturas; cor: string; limite: number | null }) {
+  const [ativo, setAtivo] = useState<number | null>(null);
+  const meses = dados.meses;
+  if (meses.length === 0) return <p className="mt-4 text-xs text-slate-400">Nenhuma parcela à frente</p>;
+  const max = Math.max(1, ...meses.map((m) => m.total + m.previsto));
+  const ALTURA = 56;
+  const m = ativo != null ? meses[ativo] : null;
+  const temPrevisto = meses.some((x) => x.previsto > 0);
+
+  return (
+    <div
+      className="mt-4 border-t border-slate-100 pt-3"
+      onClick={(e) => {
+        e.stopPropagation();
+        e.preventDefault();
+      }}
+    >
+      <p className="mb-2 text-xs text-slate-400">Próximas faturas</p>
+      <div className="flex items-end gap-[3px]" style={{ height: ALTURA }} onMouseLeave={() => setAtivo(null)}>
+        {meses.map((x, i) => (
+          <div
+            key={x.competencia}
+            role="img"
+            aria-label={`${mesCurto(x.competencia)}: ${brl(x.total)}${x.previsto > 0 ? ` + ${brl(x.previsto)} previstos` : ""}`}
+            onPointerEnter={(e) => e.pointerType === "mouse" && setAtivo(i)}
+            onClick={() => setAtivo(i)}
+            className={`flex h-full flex-1 cursor-default flex-col justify-end rounded-sm ${ativo === i ? "bg-slate-100" : ""}`}
+          >
+            {x.previsto > 0 && (
+              <div
+                className="mb-[1px] w-full rounded-t-sm border border-dashed border-slate-400"
+                style={{ height: Math.max((x.previsto / max) * ALTURA, 3), background: LISTRAS }}
+              />
+            )}
+            {x.total > 0 && (
+              <div
+                className={`w-full ${x.previsto > 0 ? "" : "rounded-t-sm"}`}
+                style={{ height: Math.max((x.total / max) * ALTURA, 2), backgroundColor: cor, opacity: ativo == null || ativo === i ? 1 : 0.5 }}
+              />
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 flex gap-[3px]">
+        {meses.map((x, i) => (
+          <span key={x.competencia} className={`flex-1 text-center text-[9px] ${ativo === i ? "font-semibold text-slate-700" : "text-slate-400"}`}>
+            {mesCurto(x.competencia).split("/")[0].slice(0, 1).toUpperCase()}
+          </span>
+        ))}
+      </div>
+      <p className="mt-2 min-h-[2rem] text-xs text-slate-600">
+        {m ? (
+          <>
+            <span className="font-medium text-slate-900">
+              {mesCurto(m.competencia)} · {brl(m.total)}
+            </span>
+            {m.previsto > 0 && <span className="text-slate-500"> + {brl(m.previsto)} de recorrentes previstos</span>}
+          </>
+        ) : (
+          <>
+            Já comprometido: <span className="font-medium text-slate-900">{brl(dados.comprometido)}</span> em {dados.faturas}{" "}
+            {dados.faturas === 1 ? "fatura" : "faturas"}
+            {limite != null && limite > 0 && <span className="text-slate-500"> · {Math.round((dados.comprometido / limite) * 100)}% do limite</span>}
+            {temPrevisto && <span className="block text-[11px] text-slate-400">Listrado: recorrentes ainda não lançados</span>}
+          </>
+        )}
+      </p>
     </div>
   );
 }

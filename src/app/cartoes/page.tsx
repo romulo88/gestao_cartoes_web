@@ -3,7 +3,19 @@
 import { FormEvent, useEffect, useState } from "react";
 import { AppShell, Titulo } from "@/components/app-shell";
 import { Bolinha, Button, Campo, Cartao, EscolhaCor, Erro, Input, InputValor, Modal, proximaCor, Select } from "@/components/ui";
-import { atualizarCartao, Cartao as CartaoT, CartaoRequest, Conta, criarCartao, excluirCartao, listarCartoes, listarContas } from "@/lib/api";
+import {
+  atualizarCartao,
+  Cartao as CartaoT,
+  CartaoRequest,
+  Conta,
+  criarCartao,
+  excluirCartao,
+  listarCartoes,
+  listarContas,
+  proximasFaturas,
+  ProximasFaturas,
+} from "@/lib/api";
+import { ProximasFaturasCartao } from "@/components/graficos";
 import { brl, lerValor, valorParaInput } from "@/lib/format";
 import { useSessaoObrigatoria } from "@/lib/use-sessao";
 
@@ -28,10 +40,15 @@ export default function CartoesPage() {
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [contas, setContas] = useState<Conta[]>([]);
+  const [proximas, setProximas] = useState<Map<number, ProximasFaturas>>(new Map());
 
   function carregar() {
     listarCartoes().then(setCartoes).catch((e) => setErro(e.message));
     listarContas().then(setContas).catch(() => setContas([]));
+    // Gráfico de cada card; se falhar, os cards aparecem sem ele.
+    proximasFaturas()
+      .then((l) => setProximas(new Map(l.map((p) => [p.cartaoId, p]))))
+      .catch(() => setProximas(new Map()));
   }
 
   useEffect(() => {
@@ -149,6 +166,7 @@ export default function CartoesPage() {
                   <dd className="font-medium text-slate-900">{c.limite != null ? brl(c.limite) : "—"}</dd>
                 </div>
               </dl>
+              {proximas.has(c.id) && <ProximasFaturasCartao dados={proximas.get(c.id)!} cor={c.cor} limite={c.limite} />}
             </Cartao>
           </button>
         ))}

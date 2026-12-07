@@ -300,6 +300,18 @@ export const trocarSenha = (senhaAtual: string, novaSenha: string) =>
 // ---------- Cartões ----------
 
 export const listarCartoes = () => chamar<Cartao[]>("/api/cartoes");
+
+/** Parcelas já lançadas nas próximas faturas de cada cartão (até 12 meses; `previsto` = recorrentes ainda não lançados). */
+export type ProximasFaturas = {
+  cartaoId: number;
+  desde: string;
+  comprometido: number;
+  faturas: number;
+  meses: { competencia: string; total: number; previsto: number }[];
+};
+
+export const proximasFaturas = () => chamar<ProximasFaturas[]>("/api/cartoes/proximas-faturas");
+
 export const criarCartao = (c: CartaoRequest) => chamar<Cartao>("/api/cartoes", { method: "POST", body: json(c) });
 export const atualizarCartao = (id: number, c: CartaoRequest) =>
   chamar<Cartao>(`/api/cartoes/${id}`, { method: "PUT", body: json(c) });
