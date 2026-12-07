@@ -72,12 +72,17 @@ export default function ContasFixasPage() {
   const ativas = (lista ?? []).filter((f) => f.ativa);
   const receitas = ativas.filter((f) => f.tipo === "RECEITA").reduce((s, f) => s + f.valor, 0);
   const despesas = ativas.filter((f) => f.tipo === "DESPESA").reduce((s, f) => s + f.valor, 0);
+  const qtd = (tipo: TipoMovimento) => ativas.filter((f) => f.tipo === tipo).length;
+  const fixasCartao = totalFixasNoCartao(recorrentesFixas, comprasFixas);
 
-  const grupo = (tipo: TipoMovimento, titulo: string) => {
+  const grupo = (tipo: TipoMovimento, titulo: string, total: number) => {
     const itens = (lista ?? []).filter((f) => f.tipo === tipo);
     return (
       <Cartao className="!p-0">
-        <h2 className="px-5 pt-4 text-sm font-semibold text-slate-900">{titulo}</h2>
+        <h2 className="flex items-baseline justify-between gap-3 px-5 pt-4 text-sm font-semibold text-slate-900">
+          {titulo}
+          <span className={tipo === "RECEITA" ? "text-emerald-700" : "text-slate-900"}>{brl(total)}</span>
+        </h2>
         <ul className="mt-2 divide-y divide-slate-100">
           {itens.map((f) => (
             <li key={f.id}>
@@ -107,12 +112,38 @@ export default function ContasFixasPage() {
       <Titulo acoes={<Button onClick={() => setEditando("nova")}>+ Nova conta fixa</Button>}>Contas fixas</Titulo>
       {!editando && <Erro mensagem={erro} />}
       <p className="mb-4 text-sm text-slate-500">
-        Cadastre uma vez: todo mês ela aparece no Orçamento como pendente, esperando o “Paguei”/“Recebi”. Por mês:{" "}
-        <span className="text-emerald-700">{brl(receitas)}</span> de receitas e <span className="text-slate-900">{brl(despesas)}</span> de despesas.
+        Cadastre uma vez: todo mês ela aparece no Orçamento como pendente, esperando o “Paguei”/“Recebi”.
       </p>
+      {lista && (
+        <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Cartao>
+            <p className="text-xs font-medium text-slate-500">Receitas por mês</p>
+            <p className="mt-1 text-2xl font-semibold text-emerald-700">{brl(receitas)}</p>
+            <p className="mt-1 text-xs text-slate-500">{qtd("RECEITA")} ativa(s)</p>
+          </Cartao>
+          <Cartao>
+            <p className="text-xs font-medium text-slate-500">Despesas por mês</p>
+            <p className="mt-1 text-2xl font-semibold text-slate-900">{brl(despesas)}</p>
+            <p className="mt-1 text-xs text-slate-500">{qtd("DESPESA")} ativa(s)</p>
+          </Cartao>
+          <Cartao>
+            <p className="text-xs font-medium text-slate-500">Fixas no cartão</p>
+            <p className="mt-1 text-2xl font-semibold text-slate-900">{fixasCartao != null ? brl(fixasCartao) : "—"}</p>
+            <p className="mt-1 text-xs text-slate-500">por mês · já nas faturas</p>
+          </Cartao>
+          {/* Mesma conta do "Custo fixo do mês" do Orçamento: despesas fixas da conta + fixas no cartão. */}
+          <Cartao className="!border-slate-300 !bg-slate-50">
+            <p className="text-xs font-medium text-slate-500">Total das fixas</p>
+            <p className="mt-1 text-2xl font-semibold text-slate-900">{fixasCartao != null ? brl(despesas + fixasCartao) : "—"}</p>
+            <p className={`mt-1 text-xs ${fixasCartao != null && receitas - despesas - fixasCartao < 0 ? "text-red-700" : "text-slate-500"}`}>
+              {fixasCartao != null ? `despesas + cartão · sobra ${brl(receitas - despesas - fixasCartao)} das receitas` : "despesas + cartão"}
+            </p>
+          </Cartao>
+        </div>
+      )}
       <div className="grid gap-5 lg:grid-cols-2">
-        {grupo("RECEITA", "Receitas")}
-        {grupo("DESPESA", "Despesas")}
+        {grupo("RECEITA", "Receitas", receitas)}
+        {grupo("DESPESA", "Despesas", despesas)}
       </div>
       <FixasNoCartao recorrentes={recorrentesFixas} compras={comprasFixas} />
 
@@ -134,11 +165,17 @@ export default function ContasFixasPage() {
   );
 }
 
+/** Por mês: recorrência pelo valor mensal (anual / 12), compra pelo valor da parcela. null = carregando. */
+function totalFixasNoCartao(recorrentes: Recorrencia[] | null, compras: Compra[] | null): number | null {
+  if (!recorrentes || !compras) return null;
+  return recorrentes.reduce((s, r) => s + r.valorMensal, 0) + compras.reduce((s, c) => s + c.valorParcela, 0);
+}
+
 /** Recorrências e compras de cartão marcadas como despesa fixa. Ficam fora dos totais acima:
  * o valor já entra na fatura (igual a "Fixas no cartão" do Orçamento). */
 function FixasNoCartao({ recorrentes, compras }: { recorrentes: Recorrencia[] | null; compras: Compra[] | null }) {
-  if (!recorrentes || !compras) return null;
-  const total = recorrentes.reduce((s, r) => s + r.valorMensal, 0) + compras.reduce((s, c) => s + c.valorParcela, 0);
+  const total = totalFixasNoCartao(recorrentes, compras);
+  if (!recorrentes || !compras || total == null) return null;
 
   const linha = (key: string, href: string, descricao: string, detalhe: (string | null)[], cartao: Compra["cartao"], valor: number) => (
     <li key={key}>
@@ -157,9 +194,12 @@ function FixasNoCartao({ recorrentes, compras }: { recorrentes: Recorrencia[] | 
 
   return (
     <Cartao className="mt-5 !p-0">
-      <h2 className="px-5 pt-4 text-sm font-semibold text-slate-900">Fixas no cartão</h2>
+      <h2 className="flex items-baseline justify-between gap-3 px-5 pt-4 text-sm font-semibold text-slate-900">
+        Fixas no cartão
+        <span>{brl(total)}</span>
+      </h2>
       <p className="px-5 text-xs text-slate-500">
-        Recorrências e compras marcadas como despesa fixa: {brl(total)} por mês. Já estão nas faturas, por isso ficam fora dos totais acima.
+        Recorrências e compras marcadas como despesa fixa. Já estão nas faturas, por isso ficam fora dos totais de despesas.
       </p>
       <ul className="mt-2 divide-y divide-slate-100">
         {recorrentes.map((r) =>
