@@ -95,12 +95,25 @@ jobs:
 
             # flock serializa os dois repositorios entre si: 'compose up' simultaneos no
             # mesmo projeto disputam a criacao de rede/volume.
+            # Puxa pela tag do COMMIT, não pela 'latest': logo após o push o GHCR às vezes
+            # ainda entrega a 'latest' anterior, o pull acha que está em dia e o deploy fica
+            # verde sem trocar nada (aconteceu em 06/12). Depois retaga como 'latest', que é o
+            # que o compose da VPS referencia.
             flock /tmp/condominio-deploy.lock bash -c '
               cd /opt/cartoes
-              docker compose pull cartoes-web
+              docker pull $IMAGEM:${{ github.sha }}
+              docker tag $IMAGEM:${{ github.sha }} $IMAGEM:latest
               docker compose up -d cartoes-web
               docker image prune -f
             '
+
+            # O container tem que estar rodando exatamente a imagem deste commit.
+            esperada=\$(docker image inspect --format '{{.Id}}' $IMAGEM:${{ github.sha }})
+            rodando=\$(docker inspect --format '{{.Image}}' cartoes-web)
+            if [ \"\$esperada\" != \"\$rodando\" ]; then
+              echo \"cartoes-web roda \$rodando, mas a imagem do commit é \$esperada\"
+              exit 1
+            fi
 
             # Um container pode subir e morrer em seguida. Espera o healthcheck da propria
             # imagem virar healthy antes de dizer que o deploy deu certo.
