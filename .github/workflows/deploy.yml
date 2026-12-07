@@ -99,9 +99,17 @@ jobs:
             # ainda entrega a 'latest' anterior, o pull acha que está em dia e o deploy fica
             # verde sem trocar nada (aconteceu em 06/12). Depois retaga como 'latest', que é o
             # que o compose da VPS referencia.
+            # set -e: sem ele, um pull que falha (rede caiu no meio, 'connection reset by
+            # peer' em 07/12) seguia adiante e o compose deixava o container antigo rodando.
+            # O pull tenta 3 vezes antes de desistir.
             flock /tmp/condominio-deploy.lock bash -c '
+              set -euo pipefail
               cd /opt/cartoes
-              docker pull $IMAGEM:${{ github.sha }}
+              for t in 1 2 3; do
+                docker pull $IMAGEM:${{ github.sha }} && break
+                if [ \$t = 3 ]; then echo \"pull falhou 3 vezes\"; exit 1; fi
+                echo \"pull falhou (tentativa \$t), tentando de novo em 15s\"; sleep 15
+              done
               docker tag $IMAGEM:${{ github.sha }} $IMAGEM:latest
               docker compose up -d cartoes-web
               docker image prune -f
