@@ -111,7 +111,9 @@ jobs:
                 echo \"pull falhou (tentativa \$t), tentando de novo em 15s\"; sleep 15
               done
               docker tag $IMAGEM:${{ github.sha }} $IMAGEM:latest
-              docker compose up -d cartoes-web
+              # --force-recreate: em 07/12 o compose do backend achou que estava em dia
+              # (Running) mesmo com a latest retagueada. --no-deps: não mexe no backend.
+              docker compose up -d --no-deps --force-recreate cartoes-web
               docker image prune -f
             '
 
