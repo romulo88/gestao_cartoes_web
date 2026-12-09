@@ -205,16 +205,23 @@ function CompartilharPainel() {
     <Cartao className="mt-6 max-w-xl">
       <h2 className="text-sm font-semibold text-slate-900">Compartilhar painel</h2>
       <p className="mt-1 text-sm text-slate-500">
-        Gere um link para alguém (ex.: sua esposa) ver o seu painel <strong>sem login e sem poder alterar nada</strong>.
-        Lançamentos, cartões e configurações não aparecem.
+        Gere um link para ver o seu painel <strong>sem login e sem poder alterar nada</strong>. Lançamentos, cartões e
+        configurações não aparecem.
+      </p>
+      <p className="mt-1 text-sm text-slate-500">
+        É um link só: passe para quem quiser. Se ele parar onde não devia, revogue: todos perdem o acesso na hora, e você
+        cria outro.
       </p>
 
-      <form onSubmit={criar} className="mt-4 flex gap-2">
-        <Input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Para quem? Ex.: Esposa" maxLength={60} required />
-        <Button type="submit" disabled={salvando} className="shrink-0">
-          Criar link
-        </Button>
-      </form>
+      {/* Um link por usuário (CompartilhamentoService.MAX_POR_USUARIO). */}
+      {links && links.length === 0 && (
+        <form onSubmit={criar} className="mt-4 flex gap-2">
+          <Input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Nome do link. Ex.: Família" maxLength={60} required />
+          <Button type="submit" disabled={salvando} className="shrink-0">
+            Criar link
+          </Button>
+        </form>
+      )}
 
       {novo && (
         <div className="mt-4 rounded-xl bg-blue-50 p-4">

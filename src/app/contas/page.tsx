@@ -21,6 +21,9 @@ type Form = {
 };
 
 /** Contas bancárias e dinheiro. O saldo é calculado a partir do saldo inicial. */
+/** Mesmo teto do backend (ContaService.MAX_POR_USUARIO), ativas e inativas. */
+const MAX_CONTAS = 10;
+
 export default function ContasPage() {
   const sessao = useSessaoObrigatoria();
   const [contas, setContas] = useState<Conta[] | null>(null);
@@ -126,12 +129,19 @@ export default function ContasPage() {
             <Button variant="secondary" onClick={() => setTransferindo(true)}>
               ⇄ Transferir
             </Button>
-            <Button onClick={() => abrir("nova")}>+ Nova conta</Button>
+            <Button onClick={() => abrir("nova")} disabled={(contas?.length ?? 0) >= MAX_CONTAS}>
+              + Nova conta
+            </Button>
           </>
         }
       >
         Contas
       </Titulo>
+      {(contas?.length ?? 0) >= MAX_CONTAS && (
+        <p className="mb-4 text-xs text-amber-700">
+          Limite de {MAX_CONTAS} contas atingido (inativas contam). Exclua alguma ou reaproveite uma que não usa mais.
+        </p>
+      )}
       {!editando && <Erro mensagem={erro} />}
 
       {contas && contas.length === 0 && (

@@ -32,6 +32,9 @@ type Form = {
   contaPagamentoId: number | "";
 };
 
+/** Mesmo teto do backend (CartaoService.MAX_POR_USUARIO), ativos e inativos. */
+const MAX_CARTOES = 10;
+
 export default function CartoesPage() {
   const sessao = useSessaoObrigatoria();
   const [cartoes, setCartoes] = useState<CartaoT[] | null>(null);
@@ -127,7 +130,20 @@ export default function CartoesPage() {
 
   return (
     <AppShell sessao={sessao}>
-      <Titulo acoes={<Button onClick={() => abrir("novo")}>+ Novo cartão</Button>}>Cartões</Titulo>
+      <Titulo
+        acoes={
+          <Button onClick={() => abrir("novo")} disabled={(cartoes?.length ?? 0) >= MAX_CARTOES}>
+            + Novo cartão
+          </Button>
+        }
+      >
+        Cartões
+      </Titulo>
+      {(cartoes?.length ?? 0) >= MAX_CARTOES && (
+        <p className="mb-4 text-xs text-amber-700">
+          Limite de {MAX_CARTOES} cartões atingido (inativos contam). Exclua algum ou reaproveite um que não usa mais.
+        </p>
+      )}
       {!editando && <Erro mensagem={erro} />}
 
       {cartoes && cartoes.length === 0 && (
