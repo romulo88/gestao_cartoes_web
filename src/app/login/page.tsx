@@ -64,6 +64,11 @@ export default function LoginPage() {
         <Button type="submit" disabled={enviando} className="w-full">
           {enviando ? "Entrando..." : "Entrar"}
         </Button>
+        <p className="text-center text-sm">
+          <Link href="/esqueci-senha" className="text-slate-500 hover:text-blue-600 hover:underline">
+            Esqueci minha senha
+          </Link>
+        </p>
       </form>
       <p className="mt-6 text-center text-sm text-slate-500">
         Ainda não tem conta?{" "}

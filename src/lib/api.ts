@@ -299,6 +299,12 @@ export const cadastrar = (nome: string, email: string, senha: string) =>
 export const renovarSessao = (token: string) =>
   chamar<SessaoResponse>("/api/auth/renovar", { method: "POST" }, token);
 
+// "Esqueci minha senha": públicas; token "" = sem Authorization mesmo com sessão no navegador.
+export const pedirRedefinicaoSenha = (email: string) =>
+  chamar<void>("/api/auth/esqueci-senha", { method: "POST", body: json({ email }) }, "");
+export const redefinirSenha = (token: string, novaSenha: string) =>
+  chamar<void>("/api/auth/redefinir-senha", { method: "POST", body: json({ token, novaSenha }) }, "");
+
 export const trocarSenha = (senhaAtual: string, novaSenha: string) =>
   chamar<void>("/api/auth/trocar-senha", { method: "POST", body: json({ senhaAtual, novaSenha }) });
 
