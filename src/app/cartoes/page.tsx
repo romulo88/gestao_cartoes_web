@@ -141,10 +141,22 @@ export default function CartoesPage() {
       </Titulo>
       {/* Teto sempre visível (inativos contam): no limite, o aviso diz o que fazer. */}
       {cartoes && cartoes.length > 0 && (
-        <p className={`mb-4 text-right text-xs ${cartoes.length >= MAX_CARTOES ? "text-amber-700" : "text-slate-400"}`}>
-          {cartoes.length} de {MAX_CARTOES} cartões
-          {cartoes.length >= MAX_CARTOES && " - limite atingido. Exclua algum ou reaproveite um que não usa mais."}
-        </p>
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs">
+          {/* Total ainda a pagar: soma do "já comprometido" de cada cartão (todas as parcelas a
+              partir da primeira fatura não vencida - mesma regra do gráfico de cada card). */}
+          {proximas.size > 0 ? (
+            <p className="text-slate-500" title="Soma de todas as parcelas ainda por vencer, em todos os cartões">
+              Ainda devo nos cartões:{" "}
+              <span className="font-semibold text-slate-800">{brl([...proximas.values()].reduce((s, p) => s + p.comprometido, 0))}</span>
+            </p>
+          ) : (
+            <span />
+          )}
+          <p className={cartoes.length >= MAX_CARTOES ? "text-amber-700" : "text-slate-400"}>
+            {cartoes.length} de {MAX_CARTOES} cartões
+            {cartoes.length >= MAX_CARTOES && " - limite atingido. Exclua algum ou reaproveite um que não usa mais."}
+          </p>
+        </div>
       )}
       {!editando && <Erro mensagem={erro} />}
 
