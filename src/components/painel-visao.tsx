@@ -228,7 +228,7 @@ export function PainelVisao({
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-5">
+      <div className="grid items-start gap-6 lg:grid-cols-5">
         <Cartao className="lg:col-span-3">
           <h2 className="mb-5 text-sm font-semibold text-slate-900">Faturas mês a mês</h2>
           <GraficoMeses
