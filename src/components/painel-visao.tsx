@@ -6,7 +6,7 @@ import { agruparPorCategoria, BarraLimite, BarrasCategorias, GraficoMeses, Rosca
 import { Bolinha, Cartao } from "@/components/ui";
 import { TIPOS_DIA_A_DIA } from "@/lib/api";
 import type { Atividade, Conta, Dashboard, FaturasDoMes, Movimento, ProximoMesPainel } from "@/lib/api";
-import { brl, diaMes, mesAtual, mesCurto } from "@/lib/format";
+import { brl, diaMes, mesAtual, mesCurto, somarMeses } from "@/lib/format";
 
 /**
  * Tudo o que já vence no mês seguinte (despesas + faturas que vencem nele) contra as receitas
@@ -186,7 +186,7 @@ export function PainelVisao({
           )}
         </Cartao>
         <Cartao>
-          <p className="text-xs font-medium text-slate-500">Já comprometido depois deste mês</p>
+          <p className="text-xs font-medium text-slate-500">Já comprometido a partir de {mesCurto(somarMeses(dados.competencia, 1))}</p>
           <p className="mt-1 text-2xl font-semibold text-slate-900">{brl(dados.comprometidoFuturo)}</p>
           <p className="mt-1 text-xs text-slate-500">parcelas que ainda vão cair</p>
         </Cartao>
