@@ -617,3 +617,23 @@ export type Atividade = {
 export const atividadesRecentes = (dias = 7) => chamar<Atividade[]>(`/api/dashboard/recentes${query({ dias })}`);
 
 export const dashboard = (mes: string) => chamar<Dashboard>(`/api/dashboard${query({ mes })}`);
+
+/** Lista de Lançamentos: compra no cartão, débito/Pix (despesa avulsa) ou transferência. */
+export type TipoLancamento = "CARTAO" | "DEBITO" | "TRANSFERENCIA";
+export type TransferenciaItem = { id: number; descricao: string | null; valor: number; data: string; origem: Ref; destino: Ref };
+export type Lancamento =
+  | { tipo: "CARTAO"; data: string; compra: Compra }
+  | { tipo: "DEBITO"; data: string; movimento: Movimento }
+  | { tipo: "TRANSFERENCIA"; data: string; transferencia: TransferenciaItem };
+
+export const listarLancamentos = (f: {
+  tipo?: TipoLancamento | null;
+  cartaoId?: number | null;
+  categoriaId?: number | null;
+  busca?: string;
+  emAberto?: boolean;
+  /** Data (yyyy-mm-dd), inclusive: da compra, do débito ou da transferência. */
+  de?: string;
+  ate?: string;
+  pagina?: number;
+}) => chamar<Pagina<Lancamento>>(`/api/lancamentos${query(f)}`);

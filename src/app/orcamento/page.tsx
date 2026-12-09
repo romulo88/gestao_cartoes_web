@@ -123,6 +123,7 @@ function OrcamentoPageConteudo() {
   // O saldo do orçamento é só das contas do dia a dia; poupança e investimento ficam de fora.
   const correntes = contas.filter((c) => c.ativa && TIPOS_DIA_A_DIA.includes(c.tipo));
   const fimDoMes = new Date(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0).getDate();
+  const avulsas = (dados?.despesas ?? []).filter((d) => d.recorrenteId == null);
 
   async function desfazer(acao: () => Promise<unknown>, texto: string) {
     if (!confirm(texto)) return;
@@ -326,7 +327,27 @@ function OrcamentoPageConteudo() {
               dados.despesas.filter((d) => d.pagoEm && d.pagoEm <= hojeIso()).reduce((s, d) => s + d.valor, 0),
               dados.despesas.reduce((s, d) => s + d.valor, 0),
               "Nenhuma despesa de conta neste mês (aluguel, luz, escola...).",
-              dados.despesas.map(linhaMovimento),
+              // Aqui só as fixas (↻). Débito/Pix avulso vive em Lançamentos; fica uma linha de
+              // resumo porque ele continua nos totais e no saldo previsto.
+              [
+                ...dados.despesas.filter((d) => d.recorrenteId != null).map(linhaMovimento),
+                ...(avulsas.length > 0
+                  ? [
+                      <li key="avulsas" className="flex items-center gap-3 border-t border-slate-100 py-2.5 text-sm">
+                        <span className="w-11 shrink-0">
+                          <span className="inline-block h-2.5 w-2.5 rounded-[3px] bg-red-600" />
+                        </span>
+                        <Link
+                          href={`/lancamentos?tipo=debito&de=${mes}-01&ate=${mes}-${String(fimDoMes).padStart(2, "0")}`}
+                          className="min-w-0 flex-1 text-slate-700 hover:underline"
+                        >
+                          Débito/Pix do mês <span className="text-xs text-slate-500">({avulsas.length}) · ver em Lançamentos →</span>
+                        </Link>
+                        <span className="shrink-0 font-medium text-slate-900">{brl(avulsas.reduce((s, d) => s + d.valor, 0))}</span>
+                      </li>,
+                    ]
+                  : []),
+              ],
             )}
           </div>
           <FixasNoCartao o={dados} />
