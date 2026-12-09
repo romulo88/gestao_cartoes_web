@@ -8,8 +8,9 @@ import { brl, lerValor, valorParaInput } from "@/lib/format";
 import { useSessaoObrigatoria } from "@/lib/use-sessao";
 
 /** Despesa: compras de cartão, recorrências e despesas de conta. Receita: só receitas. */
-/** Mesmo teto do backend (despesa + receita juntas). */
-const MAX_CATEGORIAS = 20;
+/** Mesmo teto do backend (CategoriaService.MAX_DESPESA / MAX_RECEITA): poucas categorias, para
+ * não ficar granular demais. */
+const MAXIMO: Record<TipoCategoria, number> = { DESPESA: 15, RECEITA: 6 };
 
 export default function CategoriasPage() {
   const sessao = useSessaoObrigatoria();
@@ -67,22 +68,27 @@ export default function CategoriasPage() {
     }
   }
 
-  // Teto do backend (CategoriaService.MAX_POR_USUARIO): poucas categorias, para não ficar granular demais.
-  const noLimite = (lista?.length ?? 0) >= MAX_CATEGORIAS;
+  const noLimite = (t: TipoCategoria) => (lista ?? []).filter((c) => c.tipo === t).length >= MAXIMO[t];
 
   const secao = (t: TipoCategoria, titulo: string, dica: string) => {
     const doTipo = (lista ?? []).filter((c) => c.tipo === t);
+    const cheio = noLimite(t);
     return (
       <section className="mb-6">
         <div className="mb-2 flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-slate-900">{titulo}</h2>
-          {!noLimite && (
+          <h2 className="text-sm font-semibold text-slate-900">
+            {titulo} <span className={`text-xs font-normal ${cheio ? "text-amber-700" : "text-slate-400"}`}>{doTipo.length} de {MAXIMO[t]}</span>
+          </h2>
+          {!cheio && (
             <button onClick={() => abrir("nova", t)} className="text-xs text-blue-600 hover:underline">
               + Nova
             </button>
           )}
         </div>
         <p className="mb-3 text-xs text-slate-500">{dica}</p>
+        {cheio && (
+          <p className="mb-3 text-xs text-amber-700">Limite atingido. Exclua ou reaproveite alguma para criar outra.</p>
+        )}
         <Cartao className="!p-0">
           <ul className="divide-y divide-slate-100">
             {doTipo.map((c) => (
@@ -108,19 +114,17 @@ export default function CategoriasPage() {
     <AppShell sessao={sessao}>
       <Titulo
         acoes={
-          <Button onClick={() => abrir("nova")} disabled={noLimite}>
+          // Abre como despesa; com despesas no limite, abre como receita (se couber).
+          <Button
+            onClick={() => abrir("nova", noLimite("DESPESA") ? "RECEITA" : "DESPESA")}
+            disabled={noLimite("DESPESA") && noLimite("RECEITA")}
+          >
             + Nova categoria
           </Button>
         }
       >
         Categorias
       </Titulo>
-      {lista && (
-        <p className={`mb-4 text-xs ${noLimite ? "text-amber-700" : "text-slate-500"}`}>
-          {lista.length} de {MAX_CATEGORIAS} categorias
-          {noLimite && " - limite atingido. Exclua ou reaproveite alguma para criar outra."}
-        </p>
-      )}
       {lista && (
         <div className="grid gap-x-6 lg:grid-cols-2">
           {secao(
