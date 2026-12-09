@@ -137,11 +137,6 @@ export default function ContasPage() {
       >
         Contas
       </Titulo>
-      {(contas?.length ?? 0) >= MAX_CONTAS && (
-        <p className="mb-4 text-xs text-amber-700">
-          Limite de {MAX_CONTAS} contas atingido (inativas contam). Exclua alguma ou reaproveite uma que não usa mais.
-        </p>
-      )}
       {!editando && <Erro mensagem={erro} />}
 
       {contas && contas.length === 0 && (
@@ -154,9 +149,16 @@ export default function ContasPage() {
       )}
 
       {contas && contas.length > 0 && (
-        <p className="mb-4 text-sm text-slate-500">
-          Saldo somado: <strong className="text-slate-900">{brl(total)}</strong>
-        </p>
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <p className="text-sm text-slate-500">
+            Saldo somado: <strong className="text-slate-900">{brl(total)}</strong>
+          </p>
+          {/* Teto sempre visível (inativas contam): no limite, o aviso diz o que fazer. */}
+          <p className={`text-xs ${contas.length >= MAX_CONTAS ? "text-amber-700" : "text-slate-400"}`}>
+            {contas.length} de {MAX_CONTAS} contas
+            {contas.length >= MAX_CONTAS && " - limite atingido. Exclua alguma ou reaproveite uma que não usa mais."}
+          </p>
+        </div>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -139,9 +139,11 @@ export default function CartoesPage() {
       >
         Cartões
       </Titulo>
-      {(cartoes?.length ?? 0) >= MAX_CARTOES && (
-        <p className="mb-4 text-xs text-amber-700">
-          Limite de {MAX_CARTOES} cartões atingido (inativos contam). Exclua algum ou reaproveite um que não usa mais.
+      {/* Teto sempre visível (inativos contam): no limite, o aviso diz o que fazer. */}
+      {cartoes && cartoes.length > 0 && (
+        <p className={`mb-4 text-xs ${cartoes.length >= MAX_CARTOES ? "text-amber-700" : "text-slate-400"}`}>
+          {cartoes.length} de {MAX_CARTOES} cartões
+          {cartoes.length >= MAX_CARTOES && " - limite atingido. Exclua algum ou reaproveite um que não usa mais."}
         </p>
       )}
       {!editando && <Erro mensagem={erro} />}
