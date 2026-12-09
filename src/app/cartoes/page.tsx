@@ -141,7 +141,7 @@ export default function CartoesPage() {
       </Titulo>
       {/* Teto sempre visível (inativos contam): no limite, o aviso diz o que fazer. */}
       {cartoes && cartoes.length > 0 && (
-        <p className={`mb-4 text-xs ${cartoes.length >= MAX_CARTOES ? "text-amber-700" : "text-slate-400"}`}>
+        <p className={`mb-4 text-right text-xs ${cartoes.length >= MAX_CARTOES ? "text-amber-700" : "text-slate-400"}`}>
           {cartoes.length} de {MAX_CARTOES} cartões
           {cartoes.length >= MAX_CARTOES && " - limite atingido. Exclua algum ou reaproveite um que não usa mais."}
         </p>
