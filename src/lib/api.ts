@@ -348,6 +348,9 @@ export const listarCompras = (f: {
   emAberto?: boolean;
   /** Só as marcadas como despesa fixa e lançadas à mão (sem recorrência). */
   fixas?: boolean;
+  /** Data da compra (yyyy-mm-dd), inclusive. */
+  de?: string;
+  ate?: string;
   pagina?: number;
 }) => chamar<Pagina<Compra>>(`/api/compras${query(f)}`);
 

@@ -5,9 +5,36 @@ import { AppShell, Titulo } from "@/components/app-shell";
 import { FormCompra } from "@/components/form-compra";
 import { Bolinha, Button, Cartao, Erro, Input, Select } from "@/components/ui";
 import { Compra, listarCompras, Pagina } from "@/lib/api";
-import { brl, dataBr, mesCurto } from "@/lib/format";
+import { brl, dataBr, hojeIso, mesAtual, mesCurto, somarMeses } from "@/lib/format";
 import { useDadosBase } from "@/lib/use-dados-base";
 import { useSessaoObrigatoria } from "@/lib/use-sessao";
+
+/** Último dia do mês "yyyy-mm". */
+function fimDoMes(mes: string): string {
+  const [a, m] = mes.split("-").map(Number);
+  return `${mes}-${String(new Date(a, m, 0).getDate()).padStart(2, "0")}`;
+}
+
+/** Data de hoje menos N dias, em yyyy-mm-dd (hora local). */
+function diasAtras(n: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  const p = (x: number) => String(x).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/** Atalhos de período (pela data da compra). Calculados na hora do clique/desenho. */
+const ATALHOS: { nome: string; datas: () => [string, string] }[] = [
+  { nome: "Este mês", datas: () => [`${mesAtual()}-01`, fimDoMes(mesAtual())] },
+  {
+    nome: "Mês passado",
+    datas: () => {
+      const m = somarMeses(mesAtual(), -1);
+      return [`${m}-01`, fimDoMes(m)];
+    },
+  },
+  { nome: "Últimos 30 dias", datas: () => [diasAtras(29), hojeIso()] },
+];
 
 export default function LancamentosPage() {
   const sessao = useSessaoObrigatoria();
@@ -17,6 +44,9 @@ export default function LancamentosPage() {
   const [cartaoId, setCartaoId] = useState<number | null>(null);
   const [categoriaId, setCategoriaId] = useState<number | null>(null);
   const [emAberto, setEmAberto] = useState(false);
+  // Período pela data da COMPRA (yyyy-mm-dd); vazio = sem limite daquele lado.
+  const [de, setDe] = useState("");
+  const [ate, setAte] = useState("");
   const [pagina, setPagina] = useState(0);
   const [dados, setDados] = useState<Pagina<Compra> | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -32,19 +62,25 @@ export default function LancamentosPage() {
   }, [busca]);
 
   const carregar = useCallback(() => {
-    listarCompras({ busca: buscaAplicada, cartaoId, categoriaId, emAberto, pagina })
+    listarCompras({ busca: buscaAplicada, cartaoId, categoriaId, emAberto, de, ate, pagina })
       .then((d) => {
         setDados(d);
         setErro(null);
       })
       .catch((e) => setErro(e.message));
-  }, [buscaAplicada, cartaoId, categoriaId, emAberto, pagina]);
+  }, [buscaAplicada, cartaoId, categoriaId, emAberto, de, ate, pagina]);
 
   useEffect(() => {
     if (sessao) carregar();
   }, [sessao, carregar]);
 
   if (!sessao) return null;
+
+  function periodo(novoDe: string, novoAte: string) {
+    setDe(novoDe);
+    setAte(novoAte);
+    setPagina(0);
+  }
 
   return (
     <AppShell sessao={sessao}>
@@ -82,6 +118,42 @@ export default function LancamentosPage() {
             }} className="h-4 w-4 accent-slate-900" />
           Só com parcelas a vencer
         </label>
+      </div>
+
+      {/* Período pela data da compra. A fatura de cada uma aparece na própria linha. */}
+      <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+        <label className="flex items-center gap-2">
+          De
+          <Input type="date" value={de} max={ate || undefined} onChange={(e) => periodo(e.target.value, ate)} className="!w-auto" aria-label="Data inicial" />
+        </label>
+        <label className="flex items-center gap-2">
+          até
+          <Input type="date" value={ate} min={de || undefined} onChange={(e) => periodo(de, e.target.value)} className="!w-auto" aria-label="Data final" />
+        </label>
+        <span className="flex flex-wrap gap-1.5">
+          {ATALHOS.map((a) => {
+            const [d, t] = a.datas();
+            const ativo = de === d && ate === t;
+            return (
+              <button
+                key={a.nome}
+                type="button"
+                onClick={() => periodo(d, t)}
+                aria-pressed={ativo}
+                className={`rounded-full border px-3 py-1 text-xs transition ${
+                  ativo ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 text-slate-600 hover:border-slate-300"
+                }`}
+              >
+                {a.nome}
+              </button>
+            );
+          })}
+          {(de || ate) && (
+            <button type="button" onClick={() => periodo("", "")} className="px-2 py-1 text-xs text-blue-600 hover:underline">
+              Limpar datas
+            </button>
+          )}
+        </span>
       </div>
 
       <Erro mensagem={erro} />
