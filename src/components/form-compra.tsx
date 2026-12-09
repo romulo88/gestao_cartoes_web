@@ -130,7 +130,8 @@ export function FormCompra({
       // Só manda se o usuário escolheu um mês diferente do calculado.
       primeiraFatura: faturaManual && faturaManual !== previsao?.competencia ? faturaManual : null,
       observacao: observacao.trim() || null,
-      fixa,
+      // Fixa só a partir de 2 parcelas (à vista não se repete); o backend aplica a mesma regra.
+      fixa: fixa && qtd >= 2,
     };
     setSalvando(true);
     try {
@@ -271,9 +272,9 @@ export function FormCompra({
 
           {compra?.recorrenciaId != null ? (
             <p className="text-xs text-slate-500">Gerada por uma recorrência: marque “Despesa fixa” lá, em Recorrentes.</p>
-          ) : (
+          ) : qtd >= 2 ? (
             <CheckFixa checked={fixa} onChange={setFixa} />
-          )}
+          ) : null}
 
           <Erro mensagem={erro} />
 
