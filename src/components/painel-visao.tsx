@@ -2,10 +2,10 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { agruparPorCategoria, BarraLimite, BarrasCategorias, GraficoMeses, RoscasPorCartao } from "@/components/graficos";
+import { agruparPorCategoria, BarraLimite, BarrasCategorias, GraficoMeses, GraficoReceitasDespesas, RoscasPorCartao } from "@/components/graficos";
 import { Bolinha, Cartao } from "@/components/ui";
 import { TIPOS_DIA_A_DIA } from "@/lib/api";
-import type { Atividade, Conta, Dashboard, FaturasDoMes, Movimento, ProximoMesPainel } from "@/lib/api";
+import type { Atividade, Conta, Dashboard, FaturasDoMes, Movimento, ProximoMesPainel, ReceitasDespesasMes } from "@/lib/api";
 import { brl, diaMes, mesAtual, mesCurto, somarMeses } from "@/lib/format";
 
 /**
@@ -92,10 +92,13 @@ export function PainelVisao({
   recentes,
   despesasMensais,
   proximoMes,
+  receitasDespesas,
   somenteLeitura = false,
 }: {
   dados: Dashboard;
   atual: string | null;
+  /** Gráfico "Receitas x Despesas" (undefined = não mostra, caso do link compartilhado). */
+  receitasDespesas?: ReceitasDespesasMes[] | null;
   onEscolherMes: (mes: string) => void;
   /** Itens das faturas do mês: hint das categorias e roscas por cartão (null = sem esses extras). */
   faturas: FaturasDoMes | null;
@@ -251,6 +254,13 @@ export function PainelVisao({
           <BarrasCategorias categorias={dados.categorias} itens={itensPorCategoria} />
         </Cartao>
       </div>
+
+      {receitasDespesas && receitasDespesas.length > 0 && (
+        <Cartao>
+          <h2 className="mb-5 text-sm font-semibold text-slate-900">Receitas x Despesas</h2>
+          <GraficoReceitasDespesas meses={receitasDespesas} mesAtual={mesAtual()} />
+        </Cartao>
+      )}
 
       {recentes && <UltimosDias itens={recentes} />}
 

@@ -637,3 +637,16 @@ export const listarLancamentos = (f: {
   ate?: string;
   pagina?: number;
 }) => chamar<Pagina<Lancamento>>(`/api/lancamentos${query(f)}`);
+
+/** Gráfico "Receitas x Despesas" do painel (caixa das contas do dia a dia). */
+export type ValorRealizadoPrevisto = { realizado: number; previsto: number };
+export type ReceitasDespesasMes = {
+  mes: string;
+  receitas: ValorRealizadoPrevisto;
+  fixas: ValorRealizadoPrevisto;
+  faturas: ValorRealizadoPrevisto;
+  debito: ValorRealizadoPrevisto;
+  /** Correntes → poupança/investimento, menos resgates. Não é gasto. */
+  guardado: ValorRealizadoPrevisto;
+};
+export const receitasDespesas = () => chamar<ReceitasDespesasMes[]>("/api/dashboard/receitas-despesas");

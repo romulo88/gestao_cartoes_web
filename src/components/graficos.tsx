@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { Dashboard, FaturasDoMes, ItemFatura, ProximasFaturas, Ref } from "@/lib/api";
+import type { Dashboard, FaturasDoMes, ItemFatura, ProximasFaturas, ReceitasDespesasMes, Ref, ValorRealizadoPrevisto } from "@/lib/api";
 import { brl, diaMes, mesCurto } from "@/lib/format";
 import { Bolinha } from "@/components/ui";
 
@@ -507,6 +507,182 @@ export function ProximasFaturasCartao({ dados, cor, limite }: { dados: ProximasF
           </>
         )}
       </p>
+    </div>
+  );
+}
+
+const COR_RD = {
+  receitas: "#1baf7a",
+  fixas: "#64748b",
+  faturas: "#eda100",
+  debito: "#e34948",
+  guardado: "#2a78d6",
+} as const;
+const NOME_RD = {
+  receitas: "Receitas",
+  fixas: "Despesas fixas",
+  faturas: "Faturas de cartão",
+  debito: "Débito/Pix",
+  guardado: "Guardado",
+} as const;
+type ChaveRD = keyof typeof COR_RD;
+
+/** Listras na cor da série: a parte prevista (ainda não aconteceu). */
+const listrasDe = (cor: string) => `repeating-linear-gradient(135deg, ${cor} 0 3px, ${cor}40 3px 6px)`;
+const totalRP = (v: ValorRealizadoPrevisto) => v.realizado + v.previsto;
+
+/**
+ * Receitas x Despesas mês a mês (caixa das contas do dia a dia): barra verde do que entra,
+ * barra empilhada do que sai (fixas, faturas, débito/Pix) e, se houver, o que foi guardado
+ * (para poupança/investimento - não é gasto). Liso = já aconteceu; listrado = previsto.
+ * Embaixo: sobra (receitas - despesas) e quanto fica depois de guardar.
+ */
+export function GraficoReceitasDespesas({ meses, mesAtual }: { meses: ReceitasDespesasMes[]; mesAtual: string }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const ALTURA = 170;
+  const despesas = (m: ReceitasDespesasMes) => totalRP(m.fixas) + totalRP(m.faturas) + totalRP(m.debito);
+  const temGuardado = meses.some((m) => totalRP(m.guardado) !== 0);
+  const max = Math.max(1, ...meses.map((m) => Math.max(totalRP(m.receitas), despesas(m), totalRP(m.guardado))));
+  const idxHoje = meses.findIndex((m) => m.mes === mesAtual);
+  const temPrevisto = meses.some((m) =>
+    (["receitas", "fixas", "faturas", "debito", "guardado"] as ChaveRD[]).some((k) => m[k].previsto !== 0),
+  );
+  const ponto = hover != null ? meses[hover] : null;
+  const px = (v: number) => (Math.max(v, 0) / max) * ALTURA;
+
+  /** Segmentos (realizado liso embaixo, previsto listrado em cima) de uma ou mais séries. */
+  function pilha(m: ReceitasDespesasMes, chaves: ChaveRD[], rotulo: string) {
+    const partes = chaves.flatMap((k) => [
+      { chave: `${k}r`, altura: px(m[k].realizado), fundo: COR_RD[k] },
+      { chave: `${k}p`, altura: px(m[k].previsto), fundo: listrasDe(COR_RD[k]) },
+    ]);
+    const total = partes.reduce((s, p) => s + p.altura, 0);
+    return (
+      <div className="flex w-full max-w-[16px] flex-col-reverse overflow-hidden rounded-t" style={{ height: total }} aria-label={rotulo}>
+        {partes
+          .filter((p) => p.altura > 0)
+          .map((p) => (
+            <div key={p.chave} style={{ height: p.altura, background: p.fundo, minHeight: 1 }} />
+          ))}
+      </div>
+    );
+  }
+
+  const sobra = (m: ReceitasDespesasMes) => totalRP(m.receitas) - despesas(m);
+  const corValor = (v: number) => (v < 0 ? "text-red-600" : "text-emerald-700");
+  const curto = (v: number) => {
+    const a = Math.abs(v);
+    const s = a >= 1000 ? `${(a / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}k` : a.toFixed(0);
+    return `${v < 0 ? "-" : ""}${s}`;
+  };
+
+  return (
+    <div>
+      <div className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+        {(["receitas", "fixas", "faturas", "debito"] as ChaveRD[]).concat(temGuardado ? ["guardado"] : []).map((k) => (
+          <span key={k} className="flex items-center gap-1.5">
+            <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: COR_RD[k] }} /> {NOME_RD[k]}
+          </span>
+        ))}
+        {temPrevisto && (
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: LISTRAS }} /> previsto
+          </span>
+        )}
+      </div>
+
+      <div className="relative">
+        <div className="pointer-events-none absolute inset-x-0 top-0 border-t border-dashed border-slate-200" />
+        <span className="pointer-events-none absolute -top-2 right-0 bg-white pl-1 text-[10px] text-slate-400">{brl(max)}</span>
+        <div className="flex items-end gap-1 sm:gap-2" style={{ height: ALTURA }} onMouseLeave={() => setHover(null)}>
+          {meses.map((m, i) => (
+            <button
+              key={m.mes}
+              type="button"
+              onMouseEnter={() => setHover(i)}
+              onFocus={() => setHover(i)}
+              onClick={() => setHover((h) => (h === i ? null : i))}
+              className={`flex h-full flex-1 items-end justify-center gap-[2px] rounded-md ${hover === i ? "bg-slate-100" : ""} ${
+                i === idxHoje ? "border-l border-dashed border-slate-300" : ""
+              }`}
+              aria-label={`${mesCurto(m.mes)}: receitas ${brl(totalRP(m.receitas))}, despesas ${brl(despesas(m))}, sobra ${brl(sobra(m))}`}
+            >
+              {pilha(m, ["receitas"], "Receitas")}
+              {pilha(m, ["fixas", "faturas", "debito"], "Despesas")}
+              {temGuardado && pilha(m, ["guardado"], "Guardado")}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-3 flex gap-1 border-t border-slate-200 pt-2 sm:gap-2">
+          {meses.map((m) => (
+            <span key={m.mes} className={`flex-1 text-center text-[10px] sm:text-xs ${m.mes === mesAtual ? "font-semibold text-slate-900" : "text-slate-400"}`}>
+              {mesCurto(m.mes).split("/")[0]}
+            </span>
+          ))}
+        </div>
+        {/* Sobra do mês e o que fica depois de guardar (valores curtos para caber no celular). */}
+        <div className="mt-1 flex gap-1 sm:gap-2" title="Sobra = receitas - despesas">
+          {meses.map((m) => (
+            <span key={m.mes} className={`flex-1 text-center text-[10px] font-medium sm:text-[11px] ${corValor(sobra(m))}`}>
+              {curto(sobra(m))}
+            </span>
+          ))}
+        </div>
+        {temGuardado && (
+          <div className="flex gap-1 sm:gap-2" title="Depois de guardar = sobra - guardado">
+            {meses.map((m) => {
+              const depois = sobra(m) - totalRP(m.guardado);
+              return (
+                <span key={m.mes} className={`flex-1 text-center text-[10px] sm:text-[11px] ${corValor(depois)} opacity-75`}>
+                  {curto(depois)}
+                </span>
+              );
+            })}
+          </div>
+        )}
+        <p className="mt-1 text-[11px] text-slate-400">
+          Embaixo de cada mês: sobra (receitas − despesas){temGuardado && " e, na segunda linha, o que fica depois de guardar"}. Liso = já
+          aconteceu; listrado = previsto. Transferência entre contas correntes não entra.
+        </p>
+
+        {ponto && (
+          <div
+            className="pointer-events-none absolute -top-2 z-10 min-w-[210px] -translate-y-full rounded-lg bg-slate-900 px-3 py-2 text-xs text-white shadow-lg"
+            style={
+              hover! > meses.length / 2
+                ? { right: `${((meses.length - hover! - 1) / meses.length) * 100}%` }
+                : { left: `${(hover! / meses.length) * 100}%` }
+            }
+          >
+            <p className="font-semibold">{mesCurto(ponto.mes)}</p>
+            {(["receitas", "fixas", "faturas", "debito", "guardado"] as ChaveRD[])
+              .filter((k) => totalRP(ponto[k]) !== 0 || k === "receitas")
+              .map((k) => (
+                <p key={k} className="mt-0.5 flex items-center justify-between gap-3 text-slate-300">
+                  <span className="flex items-center gap-1.5">
+                    <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: COR_RD[k] }} />
+                    {k === "guardado" && totalRP(ponto[k]) < 0 ? "Resgatado" : NOME_RD[k]}
+                  </span>
+                  <span>
+                    {brl(Math.abs(totalRP(ponto[k])))}
+                    {ponto[k].previsto !== 0 && <span className="text-slate-400"> ({brl(Math.abs(ponto[k].previsto))} prev.)</span>}
+                  </span>
+                </p>
+              ))}
+            <p className="mt-1 flex justify-between gap-3 border-t border-slate-700 pt-1">
+              <span>Sobra</span>
+              <span className={sobra(ponto) < 0 ? "text-red-300" : "text-emerald-300"}>{brl(sobra(ponto))}</span>
+            </p>
+            {totalRP(ponto.guardado) !== 0 && (
+              <p className="flex justify-between gap-3">
+                <span>Depois de guardar</span>
+                <span>{brl(sobra(ponto) - totalRP(ponto.guardado))}</span>
+              </p>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

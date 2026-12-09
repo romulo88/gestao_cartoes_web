@@ -20,6 +20,8 @@ import {
   listarContas,
   Movimento,
   ProximoMesPainel,
+  receitasDespesas,
+  ReceitasDespesasMes,
   orcamentoDoPainel,
   TipoMovimento,
 } from "@/lib/api";
@@ -32,6 +34,7 @@ export default function PainelPage() {
   const { cartoes, categorias, carregado, recarregar } = useDadosBase(!!sessao);
   // Abre na fatura em aberto hoje (vem do backend, que conhece o fechamento de cada cartão).
   const [atual, setAtual] = useState<string | null>(null);
+  const [receitasDespesasMeses, setReceitasDespesas] = useState<ReceitasDespesasMes[] | null>(null);
   const [mes, setMes] = useState<string | null>(null);
   const [dados, setDados] = useState<Dashboard | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -75,6 +78,9 @@ export default function PainelPage() {
     atividadesRecentes(7)
       .then(setRecentes)
       .catch(() => setRecentes(null));
+    receitasDespesas()
+      .then(setReceitasDespesas)
+      .catch(() => setReceitasDespesas(null));
     // Despesas mensais = meses das contas fixas de despesa no mês do calendário; com todas já
     // pagas, o card passa a mostrar o mês seguinte (o que vem por aí).
     // O mês seguinte também alimenta o card "Próximo mês" (tudo o que já vence lá).
@@ -149,6 +155,7 @@ export default function PainelPage() {
           faturas={faturas}
           contas={contas}
           recentes={recentes}
+          receitasDespesas={receitasDespesasMeses}
           despesasMensais={despesasMensais}
           proximoMes={proximoMes}
         />
