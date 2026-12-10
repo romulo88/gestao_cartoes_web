@@ -39,7 +39,7 @@ export default function CadastroPage() {
       <BrandMark />
       <h2 className="text-center text-xl font-semibold text-slate-900">Criar conta</h2>
       <form onSubmit={criar} className="mt-8 space-y-4">
-        <Input placeholder="Seu nome" autoComplete="name" value={nome} onChange={(e) => setNome(e.target.value)} required maxLength={120} />
+        <Input placeholder="Como deseja ser chamado?" autoComplete="nickname" value={nome} onChange={(e) => setNome(e.target.value)} required maxLength={120} />
         <Input type="email" placeholder="E-mail" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <Input type="password" placeholder="Senha (mín. 8 caracteres)" autoComplete="new-password" value={senha} onChange={(e) => setSenha(e.target.value)} required />
         <Input type="password" placeholder="Confirme a senha" autoComplete="new-password" value={confirma} onChange={(e) => setConfirma(e.target.value)} required />
