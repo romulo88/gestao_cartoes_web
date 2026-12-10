@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthLayout, BrandMark } from "@/components/auth-layout";
 import { Button, Erro, Input } from "@/components/ui";
-import { login } from "@/lib/api";
+import { emailNaoConfirmado, login } from "@/lib/api";
+import { AvisoConfirmarEmail } from "@/components/aviso-confirmar-email";
 import { guardarAcessoAte, salvarSessao } from "@/lib/session";
 import { useSessaoOpcional } from "@/lib/use-sessao";
 
@@ -19,6 +20,8 @@ export default function LoginPage() {
   const [manterConectado, setManterConectado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  // Senha certa, mas o e-mail ainda não foi confirmado: mostra o aviso com "reenviar".
+  const [naoConfirmado, setNaoConfirmado] = useState(false);
 
   // Já logado ao abrir a tela → painel. Durante o envio quem decide é `entrar` (pode ser /renovar).
   useEffect(() => {
@@ -28,6 +31,7 @@ export default function LoginPage() {
   async function entrar(e: FormEvent) {
     e.preventDefault();
     setErro(null);
+    setNaoConfirmado(false);
     setEnviando(true);
     try {
       const r = await login(email, senha, manterConectado);
@@ -39,7 +43,8 @@ export default function LoginPage() {
       // Acesso vencido entra, mas cai direto na tela de pagamento do plano.
       router.replace(r.acessoVencido ? "/renovar" : "/painel");
     } catch (err) {
-      setErro(err instanceof Error ? err.message : "Não foi possível entrar.");
+      if (emailNaoConfirmado(err)) setNaoConfirmado(true);
+      else setErro(err instanceof Error ? err.message : "Não foi possível entrar.");
       setEnviando(false);
     }
   }
@@ -63,6 +68,7 @@ export default function LoginPage() {
             <span className="block text-xs text-slate-500">Por 30 dias. Não marque em computador de outra pessoa.</span>
           </span>
         </label>
+        {naoConfirmado && <AvisoConfirmarEmail email={email} />}
         <Erro mensagem={erro} />
         <Button type="submit" disabled={enviando} className="w-full">
           {enviando ? "Entrando..." : "Entrar"}

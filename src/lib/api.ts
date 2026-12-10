@@ -189,15 +189,19 @@ export type Dashboard = {
   serie: { competencia: string; total: number; porCartao: { chave: number; total: number }[]; previstoRecorrente: number }[];
 };
 
-type ErrorResponse = { message?: string; detalhes?: string[] | null };
+type ErrorResponse = { error?: string; message?: string; detalhes?: string[] | null };
 
 // ---------- Infra ----------
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  /** `error` do corpo (ex.: "Email Not Confirmed"), para distinguir respostas de mesmo status. */
+  constructor(public status: number, message: string, public codigo?: string) {
     super(message);
   }
 }
+
+/** Login com e-mail ainda não confirmado (403, diferente de conta bloqueada). */
+export const emailNaoConfirmado = (err: unknown) => err instanceof ApiError && err.codigo === "Email Not Confirmed";
 
 // ---------- Acesso vencido (402) ----------
 
@@ -268,15 +272,17 @@ async function chamar<T>(caminho: string, init: RequestInit = {}, token?: string
     limparSessao();
   }
   if (!res.ok) {
+    let codigo: string | undefined;
     let msg = `Erro ${res.status}`;
     try {
       const corpo = (await res.json()) as ErrorResponse;
+      codigo = corpo.error;
       if (corpo.detalhes?.length) msg = corpo.detalhes.join("; ");
       else if (corpo.message) msg = corpo.message;
     } catch {
       /* corpo vazio */
     }
-    throw new ApiError(res.status, msg);
+    throw new ApiError(res.status, msg, codigo);
   }
   // 204, e também 201 sem corpo (transferência, ajuste de saldo): nada para ler.
   const texto = await res.text();
@@ -314,8 +320,17 @@ export const listarAparelhos = () => chamar<AparelhoConectado[]>("/api/auth/apar
 export const desconectarAparelho = (id: number) => chamar<void>(`/api/auth/aparelhos/${id}`, { method: "DELETE" });
 export const desconectarTodosAparelhos = () => chamar<void>("/api/auth/aparelhos", { method: "DELETE" });
 
+/** Não loga: a conta só entra depois de abrir o link de confirmação mandado por e-mail. */
 export const cadastrar = (nome: string, email: string, senha: string) =>
-  chamar<SessaoResponse>("/api/auth/cadastro", { method: "POST", body: json({ nome, email, senha }) });
+  chamar<{ email: string }>("/api/auth/cadastro", { method: "POST", body: json({ nome, email, senha }) });
+
+/** Link do e-mail de confirmação: confirma e já devolve a sessão. */
+export const confirmarEmail = (token: string) =>
+  chamar<SessaoResponse>("/api/auth/confirmar-email", { method: "POST", body: json({ token }) }, "");
+
+/** Sempre 204 (não revela se a conta existe); no máx. 3 e-mails por hora. */
+export const reenviarConfirmacao = (email: string) =>
+  chamar<void>("/api/auth/reenviar-confirmacao", { method: "POST", body: json({ email }) }, "");
 
 export const renovarSessao = (token: string) =>
   chamar<SessaoResponse>("/api/auth/renovar", { method: "POST" }, token);
@@ -344,7 +359,7 @@ export const verAssinatura = () => chamar<Assinatura>("/api/assinatura");
 
 // ---------- Administração (só o dono do sistema) ----------
 
-export type SituacaoUsuario = "ATIVO" | "VENCIDO" | "BLOQUEADO";
+export type SituacaoUsuario = "ATIVO" | "VENCIDO" | "BLOQUEADO" | "NAO_CONFIRMADO";
 
 export type UsuarioAdmin = {
   id: number;
@@ -355,6 +370,7 @@ export type UsuarioAdmin = {
   ultimoLogin: string | null;
   admin: boolean;
   situacao: SituacaoUsuario;
+  emailConfirmadoEm: string | null;
   bloqueadoEm: string | null;
   acessoAte: string | null;
   diasRestantes: number | null;
@@ -369,6 +385,10 @@ export const definirAcessoUsuario = (id: number, acessoAte: string | null) =>
 export const maisUmAnoUsuario = (id: number) =>
   chamar<{ acessoAte: string }>(`/api/admin/usuarios/${id}/mais-um-ano`, { method: "POST" });
 export const bloquearUsuario = (id: number) => chamar<void>(`/api/admin/usuarios/${id}/bloquear`, { method: "POST" });
+export const confirmarEmailUsuario = (id: number) =>
+  chamar<void>(`/api/admin/usuarios/${id}/confirmar-email`, { method: "POST" });
+export const reenviarConfirmacaoUsuario = (id: number) =>
+  chamar<void>(`/api/admin/usuarios/${id}/reenviar-confirmacao`, { method: "POST" });
 export const desbloquearUsuario = (id: number) => chamar<void>(`/api/admin/usuarios/${id}/desbloquear`, { method: "POST" });
 export const excluirUsuario = (id: number, email: string) =>
   chamar<void>(`/api/admin/usuarios/${id}/excluir`, { method: "POST", body: json({ email }) });

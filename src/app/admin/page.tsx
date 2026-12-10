@@ -5,11 +5,13 @@ import { AppShell, Titulo } from "@/components/app-shell";
 import { Button, Campo, Cartao, Erro, Input, Modal, Select } from "@/components/ui";
 import {
   bloquearUsuario,
+  confirmarEmailUsuario,
   definirAcessoUsuario,
   desbloquearUsuario,
   excluirUsuario,
   listarUsuariosAdmin,
   maisUmAnoUsuario,
+  reenviarConfirmacaoUsuario,
   UsuarioAdmin,
 } from "@/lib/api";
 import { dataBr } from "@/lib/format";
@@ -18,7 +20,7 @@ import { useSessaoObrigatoria } from "@/lib/use-sessao";
 /** "Vence logo": teste grátis ou plano acabando - quem vale a pena lembrar de renovar. */
 const DIAS_VENCE_LOGO = 7;
 
-type Filtro = "" | "ATIVO" | "VENCE_LOGO" | "VENCIDO" | "BLOQUEADO" | "SEM_PRAZO";
+type Filtro = "" | "ATIVO" | "VENCE_LOGO" | "VENCIDO" | "BLOQUEADO" | "NAO_CONFIRMADO" | "SEM_PRAZO";
 
 const venceLogo = (u: UsuarioAdmin) => u.situacao === "ATIVO" && u.diasRestantes != null && u.diasRestantes <= DIAS_VENCE_LOGO;
 
@@ -39,6 +41,7 @@ const CHIP: Record<UsuarioAdmin["situacao"], { texto: string; classe: string }> 
   ATIVO: { texto: "Ativo", classe: "bg-emerald-50 text-emerald-700" },
   VENCIDO: { texto: "Vencido", classe: "bg-amber-50 text-amber-700" },
   BLOQUEADO: { texto: "Bloqueado", classe: "bg-red-50 text-red-700" },
+  NAO_CONFIRMADO: { texto: "E-mail não confirmado", classe: "bg-slate-100 text-slate-600" },
 };
 
 const BOTAO_PEQUENO = "rounded-full border px-3 py-1 text-xs font-medium transition disabled:opacity-50";
@@ -133,6 +136,7 @@ export default function AdminPage() {
             <option value="VENCE_LOGO">Vencem em {DIAS_VENCE_LOGO} dias</option>
             <option value="VENCIDO">Vencidas</option>
             <option value="BLOQUEADO">Bloqueadas</option>
+            <option value="NAO_CONFIRMADO">E-mail não confirmado</option>
             <option value="SEM_PRAZO">Sem prazo</option>
           </Select>
         </div>
@@ -178,6 +182,28 @@ export default function AdminPage() {
                   Acesso {textoAcesso(u)}
                 </p>
                 <div className="flex flex-wrap gap-2">
+                  {!u.emailConfirmadoEm && (
+                    <>
+                      <button
+                        disabled={ocupado === u.id}
+                        onClick={() => acao(u, () => reenviarConfirmacaoUsuario(u.id), `Link de confirmação reenviado para ${u.email}.`)}
+                        className={`${BOTAO_PEQUENO} border-slate-300 text-slate-900 hover:bg-slate-50`}
+                      >
+                        Reenviar link
+                      </button>
+                      <button
+                        disabled={ocupado === u.id}
+                        onClick={() => {
+                          if (window.confirm(`Confirmar o e-mail de ${u.nome} sem o link? Use só se você conferiu que o e-mail é dela.`)) {
+                            void acao(u, () => confirmarEmailUsuario(u.id), `E-mail de ${u.nome} confirmado.`);
+                          }
+                        }}
+                        className={`${BOTAO_PEQUENO} border-emerald-300 text-emerald-700 hover:bg-emerald-50`}
+                      >
+                        Confirmar e-mail
+                      </button>
+                    </>
+                  )}
                   <button
                     disabled={ocupado === u.id}
                     onClick={() =>
