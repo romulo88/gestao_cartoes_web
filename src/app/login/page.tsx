@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { AuthLayout, BrandMark } from "@/components/auth-layout";
 import { Button, Erro, Input } from "@/components/ui";
 import { login } from "@/lib/api";
-import { salvarSessao } from "@/lib/session";
+import { guardarAcessoAte, salvarSessao } from "@/lib/session";
 import { useSessaoOpcional } from "@/lib/use-sessao";
 
 export default function LoginPage() {
@@ -35,6 +35,7 @@ export default function LoginPage() {
         { token: r.token, usuarioId: r.usuarioId, nome: r.nome, email: r.email, admin: r.admin },
         r.tokenAparelho && r.aparelhoId != null ? { token: r.tokenAparelho, id: r.aparelhoId } : null,
       );
+      guardarAcessoAte(r.acessoAte);
       // Acesso vencido entra, mas cai direto na tela de pagamento do plano.
       router.replace(r.acessoVencido ? "/renovar" : "/painel");
     } catch (err) {

@@ -7,7 +7,7 @@ import { AuthLayout, BrandMark } from "@/components/auth-layout";
 import { Button, Erro } from "@/components/ui";
 import { Assinatura, sairDoAparelho, verAssinatura, verificarAcesso } from "@/lib/api";
 import { brl, dataBr } from "@/lib/format";
-import { aparelhoAtual, guardarTokenRenovado, limparSessao } from "@/lib/session";
+import { aparelhoAtual, guardarAcessoAte, guardarTokenRenovado, limparSessao } from "@/lib/session";
 import { useSessaoObrigatoria } from "@/lib/use-sessao";
 
 /**
@@ -51,6 +51,7 @@ export default function RenovarPage() {
     try {
       const r = await verificarAcesso();
       guardarTokenRenovado(r.token);
+      guardarAcessoAte(r.acessoAte);
       if (r.acessoVencido) setAindaNao(true);
       else router.replace("/painel");
     } catch (e) {

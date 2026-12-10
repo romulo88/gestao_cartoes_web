@@ -1,7 +1,7 @@
 // Client da API (Spring Boot). Mesma origem do site: o Next faz proxy de /api/* para o
 // backend (ver next.config.ts).
 import { BASE_PATH } from "./base-path";
-import { aparelhoAtual, getSessaoSnapshot, guardarTokenRenovado, limparSessao, tokenAtual } from "./session";
+import { aparelhoAtual, getSessaoSnapshot, guardarAcessoAte, guardarTokenRenovado, limparSessao, tokenAtual } from "./session";
 
 // Com `basePath`, o proxy /api/* fica sob o prefixo (/minhasfinancas/api/*).
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? BASE_PATH;
@@ -231,7 +231,9 @@ export function renovarPeloAparelho(): Promise<ResultadoAparelho> {
           body: JSON.stringify({ token: aparelho.token }),
         });
         if (!res.ok) return res.status === 401 || res.status === 400 ? "recusado" : "falhou";
-        guardarTokenRenovado(((await res.json()) as SessaoResponse).token);
+        const r = (await res.json()) as SessaoResponse;
+        guardarTokenRenovado(r.token);
+        guardarAcessoAte(r.acessoAte);
         return "ok";
       } catch {
         return "falhou";

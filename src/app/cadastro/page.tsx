@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { AuthLayout, BrandMark } from "@/components/auth-layout";
 import { Button, Erro, Input } from "@/components/ui";
 import { cadastrar } from "@/lib/api";
-import { salvarSessao } from "@/lib/session";
+import { guardarAcessoAte, salvarSessao } from "@/lib/session";
 
 export default function CadastroPage() {
   const router = useRouter();
@@ -26,6 +26,7 @@ export default function CadastroPage() {
     try {
       const r = await cadastrar(nome, email, senha);
       salvarSessao({ token: r.token, usuarioId: r.usuarioId, nome: r.nome, email: r.email, admin: r.admin });
+      guardarAcessoAte(r.acessoAte);
       // Conta nova não tem cartão: começa por lá.
       router.replace("/cartoes");
     } catch (err) {

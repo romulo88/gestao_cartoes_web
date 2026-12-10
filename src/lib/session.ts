@@ -35,6 +35,9 @@ const CHAVE = "cartoes:sessao";
 // com a hora errada.
 const CHAVE_TOKEN = "cartoes:token";
 const CHAVE_APARELHO = "cartoes:aparelho";
+// Prazo do plano ({ acessoAte: "2026-12-23" | null }). Fora da `Sessao` (que é estável) porque
+// muda quando o admin libera +1 ano: é regravado a cada resposta de sessão (login, renovação).
+const CHAVE_ACESSO = "cartoes:acesso";
 
 /** Quanto o servidor aceita o token de acesso sem renovação - espelha `jwt.expiracao-ms` do
  * `application.yml` (15 minutos de INATIVIDADE). */
@@ -79,6 +82,31 @@ export function tokenAtual(padrao: string): string {
  * sessão fica igual, só o que vai ao servidor muda. */
 export function guardarTokenRenovado(token: string) {
   gravarTokenGuardado(token);
+}
+
+const ouvintesAcesso = new Set<() => void>();
+
+/** Último dia com acesso (null = sem prazo), da última resposta de sessão do servidor. */
+export function guardarAcessoAte(acessoAte: string | null) {
+  try {
+    armazem().setItem(CHAVE_ACESSO, JSON.stringify({ acessoAte }));
+  } catch {
+    /* sem persistência - o topo só não mostra o prazo */
+  }
+  for (const l of ouvintesAcesso) l();
+}
+
+/** `undefined` = ainda não sabe (sessão de antes deste campo: aparece na próxima renovação). */
+export function lerAcessoAte(): string | null | undefined {
+  const guardado = lerJson<{ acessoAte: string | null }>(armazem(), CHAVE_ACESSO);
+  return guardado ? guardado.acessoAte : undefined;
+}
+
+export function assinarAcesso(ouvinte: () => void): () => void {
+  ouvintesAcesso.add(ouvinte);
+  return () => {
+    ouvintesAcesso.delete(ouvinte);
+  };
 }
 
 /** Há quanto tempo (relógio local) o token atual foi obtido - null sem sessão. */
@@ -164,6 +192,7 @@ function apagarTudo() {
       s.removeItem(CHAVE);
       s.removeItem(CHAVE_TOKEN);
       s.removeItem(CHAVE_APARELHO);
+      s.removeItem(CHAVE_ACESSO);
     } catch {
       /* nada a limpar */
     }
@@ -184,10 +213,12 @@ export function salvarSessao(sessao: Sessao, aparelho?: Aparelho | null) {
 export function deixarDeManterConectado() {
   const sessao = getSessaoSnapshot();
   const token = lerJson<TokenGuardado>(armazem(), CHAVE_TOKEN);
+  const acesso = lerAcessoAte();
   apagarTudo();
   if (sessao) {
     sessionStorage.setItem(CHAVE, JSON.stringify(sessao));
     if (token) sessionStorage.setItem(CHAVE_TOKEN, JSON.stringify(token));
+    if (acesso !== undefined) sessionStorage.setItem(CHAVE_ACESSO, JSON.stringify({ acessoAte: acesso }));
   }
   notificar();
 }

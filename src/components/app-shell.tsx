@@ -1,11 +1,21 @@
 "use client";
 
+import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { IconeMarca, IconeSair } from "@/components/icones";
 import { NOME_PRODUTO } from "@/lib/marca";
-import { sairDoAparelho } from "@/lib/api";
-import { aparelhoAtual, limparSessao, Sessao } from "@/lib/session";
+import { sairDoAparelho, verificarAcesso } from "@/lib/api";
+import { dataBr } from "@/lib/format";
+import {
+  aparelhoAtual,
+  assinarAcesso,
+  guardarAcessoAte,
+  guardarTokenRenovado,
+  lerAcessoAte,
+  limparSessao,
+  Sessao,
+} from "@/lib/session";
 import { useRenovacaoSessao } from "@/lib/use-renovacao-sessao";
 
 const ITENS = [
@@ -67,6 +77,7 @@ export function AppShell({ sessao, children }: { sessao: Sessao; children: React
             </nav>
           </div>
           <div className="absolute right-4 top-3 flex items-center gap-3 text-sm sm:static">
+            <PrazoAcesso className="hidden lg:inline-flex" />
             <Link href="/conta" className="max-w-[160px] truncate text-slate-300 hover:text-white" title={sessao.email}>
               {sessao.nome}
             </Link>
@@ -76,9 +87,61 @@ export function AppShell({ sessao, children }: { sessao: Sessao; children: React
             </button>
           </div>
         </div>
+        <div className="mx-auto mt-2 max-w-6xl lg:hidden">
+          <PrazoAcesso className="inline-flex" />
+        </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">{children}</main>
     </div>
+  );
+}
+
+/** Dias até o último dia com acesso (0 = vence hoje), pelo calendário local. */
+function diasAte(iso: string): number {
+  const [a, m, d] = iso.split("-").map(Number);
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  return Math.round((new Date(a, m - 1, d).getTime() - hoje.getTime()) / 86_400_000);
+}
+
+const nadaMuda = () => () => {};
+
+/**
+ * Validade do acesso, sempre à vista no topo (pedido do Romulo). Sem prazo (dono, contas antigas)
+ * não mostra nada. Faltando 7 dias ou menos fica âmbar e chama para renovar. Leva para /renovar.
+ * Sessão de antes deste campo: busca uma vez (renova o token junto).
+ */
+function PrazoAcesso({ className }: { className: string }) {
+  const acessoAte = useSyncExternalStore(assinarAcesso, lerAcessoAte, () => undefined);
+  const montado = useSyncExternalStore(nadaMuda, () => true, () => false);
+
+  useEffect(() => {
+    if (lerAcessoAte() !== undefined) return;
+    verificarAcesso()
+      .then((r) => {
+        guardarTokenRenovado(r.token);
+        guardarAcessoAte(r.acessoAte);
+      })
+      .catch(() => {});
+  }, []);
+
+  if (!montado || !acessoAte) return null;
+  const dias = diasAte(acessoAte);
+  const acabando = dias <= 7;
+  const falta = dias <= 0 ? "vence hoje" : dias === 1 ? "falta 1 dia" : `faltam ${dias} dias`;
+  return (
+    <Link
+      href="/renovar"
+      title="Renovar o plano"
+      className={`${className} items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs ring-1 ${
+        acabando
+          ? "bg-amber-400/15 text-amber-200 ring-amber-300/50 hover:bg-amber-400/25"
+          : "bg-white/5 text-slate-300 ring-white/15 hover:text-white"
+      }`}
+    >
+      Acesso até {dataBr(acessoAte)}
+      {acabando && <span className="font-medium">· {falta} · Renovar</span>}
+    </Link>
   );
 }
 

@@ -5,6 +5,7 @@ import { renovarPeloAparelho, renovarSessao } from "./api";
 import {
   aparelhoAtual,
   getSessaoSnapshot,
+  guardarAcessoAte,
   guardarTokenRenovado,
   idadeDoTokenAtualMs,
   limparSessao,
@@ -35,8 +36,9 @@ async function renovarSessaoSeVelha(): Promise<void> {
   try {
     const sessao = getSessaoSnapshot();
     if (!sessao) return;
-    const { token } = await renovarSessao(tokenAtual(sessao.token));
-    guardarTokenRenovado(token);
+    const r = await renovarSessao(tokenAtual(sessao.token));
+    guardarTokenRenovado(r.token);
+    guardarAcessoAte(r.acessoAte);
   } catch {
     /* ver comentário acima */
   } finally {
