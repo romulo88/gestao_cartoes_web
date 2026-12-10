@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { AppShell, Titulo } from "@/components/app-shell";
 import { FormCompra } from "@/components/form-compra";
 import { FormMovimento } from "@/components/orcamento";
-import { Bolinha, Button, Cartao, Erro, Input, Select } from "@/components/ui";
+import { Bolinha, Button, Cartao, COR_DEBITO, COR_TRANSFERENCIA, Erro, Input, Quadradinho, Select } from "@/components/ui";
 import {
   Compra,
   Conta,
@@ -48,13 +48,6 @@ const ATALHOS: { nome: string; datas: () => [string, string] }[] = [
   },
   { nome: "Últimos 30 dias", datas: () => [diasAtras(29), hojeIso()] },
 ];
-
-/** Bolinha = cartão (na cor dele); quadradinho = conta (vermelho débito/Pix, verde transferência). */
-function Quadradinho({ cor }: { cor: string }) {
-  return <span className="inline-block h-3 w-3 shrink-0 rounded-[3px]" style={{ backgroundColor: cor }} />;
-}
-const COR_DEBITO = "#dc2626";
-const COR_TRANSFERENCIA = "#16a34a";
 
 /**
  * Filtro "de onde": "" = tudo; "CARTAO" = só cartões; "c:<id>" = um cartão; "DEBITO"; "TRANSFERENCIA".

@@ -157,6 +157,15 @@ export function Bolinha({ cor, className }: { cor: string; className?: string })
   return <span className={["inline-block h-2.5 w-2.5 shrink-0 rounded-full", className].filter(Boolean).join(" ")} style={{ backgroundColor: cor }} />;
 }
 
+/** Bolinha = cartão (na cor dele); quadradinho = conta (Lançamentos e "Últimos 7 dias" do painel). */
+export function Quadradinho({ cor }: { cor: string }) {
+  return <span className="inline-block h-3 w-3 shrink-0 rounded-[3px]" style={{ backgroundColor: cor }} />;
+}
+export const COR_DEBITO = "#dc2626";
+export const COR_TRANSFERENCIA = "#16a34a";
+export const COR_RECEITA = "#2563eb";
+export const COR_FATURA_PAGA = "#475569";
+
 /** Cores de cartão/categoria. Ordem fixa e validada para daltonismo (as 8 primeiras, nessa
  * ordem, passam no validador de paleta categórica); cada cartão novo pega a próxima livre,
  * então o gráfico empilhado do painel continua legível. Cinza = "outros"/neutro. */

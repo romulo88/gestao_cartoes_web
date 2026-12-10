@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { agruparPorCategoria, BarraLimite, BarrasCategorias, GraficoMeses, GraficoReceitasDespesas, RoscasPorCartao } from "@/components/graficos";
-import { Bolinha, Cartao } from "@/components/ui";
+import { Bolinha, Cartao, COR_DEBITO, COR_FATURA_PAGA, COR_RECEITA, COR_TRANSFERENCIA, Quadradinho } from "@/components/ui";
 import { TIPOS_DIA_A_DIA } from "@/lib/api";
 import type { Atividade, Conta, Dashboard, FaturasDoMes, Movimento, ProximoMesPainel, ReceitasDespesasMes } from "@/lib/api";
 import { brl, diaMes, mesAtual, mesCurto, somarMeses } from "@/lib/format";
@@ -283,7 +283,29 @@ const ROTULO_TIPO: Record<Atividade["tipo"], string> = {
   FATURA: "Fatura paga",
   TRANSFERENCIA: "Transferência",
 };
-const DIAS_SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+/** Mesma ideia de Lançamentos: bolinha = compra no cartão (cor do cartão); quadradinho = conta. */
+const COR_QUADRADINHO: Record<Exclude<Atividade["tipo"], "COMPRA">, string> = {
+  DESPESA: COR_DEBITO,
+  TRANSFERENCIA: COR_TRANSFERENCIA,
+  RECEITA: COR_RECEITA,
+  FATURA: COR_FATURA_PAGA,
+};
+const LEGENDA: { tipo: Exclude<Atividade["tipo"], "COMPRA">; nome: string }[] = [
+  { tipo: "DESPESA", nome: "débito/Pix" },
+  { tipo: "TRANSFERENCIA", nome: "transferência" },
+  { tipo: "RECEITA", nome: "receita" },
+  { tipo: "FATURA", nome: "fatura paga" },
+];
+
+function Marcador({ item }: { item: Atividade }) {
+  return item.tipo === "COMPRA" ? (
+    <Bolinha cor={item.cor ?? "#94a3b8"} className="h-3 w-3" />
+  ) : (
+    <Quadradinho cor={COR_QUADRADINHO[item.tipo]} />
+  );
+}
+
+const DIAS_SEMANA =["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 /** Itens mostrados antes do "Ver tudo". */
 const VISIVEIS = 10;
 
@@ -335,13 +357,26 @@ function UltimosDias({ itens }: { itens: Atividade[] }) {
         <p className="mt-3 text-sm text-slate-400">Nada nos últimos 7 dias.</p>
       ) : (
         <div className="mt-3 space-y-4">
+          {/* Legenda só com os tipos que aparecem na lista. */}
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+            {itens.some((i) => i.tipo === "COMPRA") && (
+              <span className="flex items-center gap-1.5">
+                <Bolinha cor="#94a3b8" /> cartão
+              </span>
+            )}
+            {LEGENDA.filter((l) => itens.some((i) => i.tipo === l.tipo)).map((l) => (
+              <span key={l.tipo} className="flex items-center gap-1.5">
+                <Quadradinho cor={COR_QUADRADINHO[l.tipo]} /> {l.nome}
+              </span>
+            ))}
+          </p>
           {grupos.map((g) => (
             <div key={g.dia}>
               <p className="mb-1 text-xs font-medium text-slate-500">{rotuloDia(g.dia)}</p>
               <ul>
                 {g.itens.map((i) => (
                   <li key={`${i.tipo}-${i.id}`} className="flex items-center gap-3 border-t border-slate-100 py-2 text-sm">
-                    <Bolinha cor={i.cor ?? "#94a3b8"} />
+                    <Marcador item={i} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-slate-900">{i.descricao}</span>
                       <span className="block truncate text-xs text-slate-500">
