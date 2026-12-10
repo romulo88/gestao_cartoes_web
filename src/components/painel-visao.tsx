@@ -231,17 +231,10 @@ export function PainelVisao({
         </div>
       )}
 
+      {recentes && <UltimosDias itens={recentes} />}
+
+      {/* Categoria primeiro: à esquerda no desktop, em cima no celular. */}
       <div className="grid items-start gap-6 lg:grid-cols-5">
-        <Cartao className="lg:col-span-3">
-          <h2 className="mb-5 text-sm font-semibold text-slate-900">Faturas mês a mês</h2>
-          <GraficoMeses
-            serie={dados.serie}
-            cartoes={dados.cartoes.map((c) => c.cartao)}
-            mesSelecionado={dados.competencia}
-            mesAtual={atual ?? dados.competencia}
-            onEscolherMes={onEscolherMes}
-          />
-        </Cartao>
         <Cartao className="lg:col-span-2">
           <div className="mb-5 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-900">Por categoria</h2>
@@ -253,6 +246,16 @@ export function PainelVisao({
           </div>
           <BarrasCategorias categorias={dados.categorias} itens={itensPorCategoria} />
         </Cartao>
+        <Cartao className="lg:col-span-3">
+          <h2 className="mb-5 text-sm font-semibold text-slate-900">Faturas mês a mês</h2>
+          <GraficoMeses
+            serie={dados.serie}
+            cartoes={dados.cartoes.map((c) => c.cartao)}
+            mesSelecionado={dados.competencia}
+            mesAtual={atual ?? dados.competencia}
+            onEscolherMes={onEscolherMes}
+          />
+        </Cartao>
       </div>
 
       {receitasDespesas && receitasDespesas.length > 0 && (
@@ -261,8 +264,6 @@ export function PainelVisao({
           <GraficoReceitasDespesas meses={receitasDespesas} mesAtual={mesAtual()} />
         </Cartao>
       )}
-
-      {recentes && <UltimosDias itens={recentes} />}
 
       {/* Só aparece com gasto no mês (e só se os itens das faturas carregaram). */}
       {faturas && faturas.faturas.some((f) => f.itens.length > 0) && (
