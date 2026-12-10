@@ -20,9 +20,10 @@ export default function LoginPage() {
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
+  // Já logado ao abrir a tela → painel. Durante o envio quem decide é `entrar` (pode ser /renovar).
   useEffect(() => {
-    if (sessao) router.replace("/painel");
-  }, [sessao, router]);
+    if (sessao && !enviando) router.replace("/painel");
+  }, [sessao, enviando, router]);
 
   async function entrar(e: FormEvent) {
     e.preventDefault();
@@ -31,10 +32,11 @@ export default function LoginPage() {
     try {
       const r = await login(email, senha, manterConectado);
       salvarSessao(
-        { token: r.token, usuarioId: r.usuarioId, nome: r.nome, email: r.email },
+        { token: r.token, usuarioId: r.usuarioId, nome: r.nome, email: r.email, admin: r.admin },
         r.tokenAparelho && r.aparelhoId != null ? { token: r.tokenAparelho, id: r.aparelhoId } : null,
       );
-      router.replace("/painel");
+      // Acesso vencido entra, mas cai direto na tela de pagamento do plano.
+      router.replace(r.acessoVencido ? "/renovar" : "/painel");
     } catch (err) {
       setErro(err instanceof Error ? err.message : "Não foi possível entrar.");
       setEnviando(false);

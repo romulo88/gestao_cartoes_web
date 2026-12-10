@@ -21,6 +21,9 @@ export type Sessao = {
   usuarioId: number;
   nome: string;
   email: string;
+  /** Menu Administração (sessões gravadas antes de existir o campo: ausente = não). A API
+   * confere no banco; isto só decide se o menu aparece. */
+  admin?: boolean;
 };
 
 /** Token de aparelho ("Manter conectado") + id do aparelho no servidor. */

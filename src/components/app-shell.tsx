@@ -19,6 +19,9 @@ const ITENS = [
   { href: "/categorias", label: "Categorias" },
 ];
 
+/** Só para o dono do sistema (a API confere de novo: 403 para os demais). */
+const ITEM_ADMIN = { href: "/admin", label: "Administração" };
+
 /** Topo escuro com a navegação (mesmo visual do Commander) + área de conteúdo. */
 export function AppShell({ sessao, children }: { sessao: Sessao; children: React.ReactNode }) {
   const router = useRouter();
@@ -33,6 +36,8 @@ export function AppShell({ sessao, children }: { sessao: Sessao; children: React
     router.replace("/login");
   }
 
+  const itens = sessao.admin ? [...ITENS, ITEM_ADMIN] : ITENS;
+
   return (
     <div className="min-h-screen bg-slate-50">
       <header className="relative bg-slate-900 px-4 py-3 text-white sm:px-6">
@@ -45,7 +50,7 @@ export function AppShell({ sessao, children }: { sessao: Sessao; children: React
               <span className="text-sm font-medium tracking-wide">{NOME_PRODUTO}</span>
             </Link>
             <nav className="-mx-1 flex w-full items-center overflow-x-auto px-1 sm:mx-0 sm:w-auto sm:border-l sm:border-blue-300/50 sm:pl-3">
-              {ITENS.map((item, i) => {
+              {itens.map((item, i) => {
                 const ativo = pathname === item.href || pathname.startsWith(item.href + "/");
                 return (
                   <span key={item.href} className="flex items-center whitespace-nowrap">

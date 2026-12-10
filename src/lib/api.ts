@@ -16,6 +16,12 @@ export type SessaoResponse = {
   email: string;
   tokenAparelho: string | null;
   aparelhoId: number | null;
+  /** Mostra o menu Administração (a API confere de novo no banco). */
+  admin: boolean;
+  /** Último dia com acesso; null = sem prazo. */
+  acessoAte: string | null;
+  /** Passou do prazo: vai para a tela de renovação (/renovar). */
+  acessoVencido: boolean;
 };
 
 export type AparelhoConectado = { id: number; descricao: string; conectadoEm: string; ultimoUso: string; expiraEm: string };
@@ -193,6 +199,17 @@ export class ApiError extends Error {
   }
 }
 
+// ---------- Acesso vencido (402) ----------
+
+/** Prazo do plano venceu: vai para a tela de pagamento. Navegação direta (não pelo AppShell):
+ * várias telas só montam o AppShell depois de carregar os dados - justamente as chamadas que
+ * voltam 402. */
+function irParaRenovacao() {
+  if (typeof window === "undefined") return;
+  const destino = `${BASE_PATH}/renovar`;
+  if (window.location.pathname !== destino) window.location.replace(destino);
+}
+
 type ResultadoAparelho = "ok" | "recusado" | "falhou";
 let renovandoPeloAparelho: Promise<ResultadoAparelho> | null = null;
 
@@ -235,6 +252,8 @@ async function chamar<T>(caminho: string, init: RequestInit = {}, token?: string
   if (t) headers["Authorization"] = `Bearer ${t}`;
 
   const res = await fetch(`${API_URL}${caminho}`, { ...init, headers });
+  // Acesso vencido (plano anual): tela de renovação.
+  if (res.status === 402) irParaRenovacao();
   if (res.status === 401 && t) {
     // Token vencido/inválido. Com "Manter conectado", pega um novo pelo aparelho e repete UMA
     // vez; sem isso (ou se o aparelho foi desconectado), encerra a sessão e as telas
@@ -298,6 +317,59 @@ export const cadastrar = (nome: string, email: string, senha: string) =>
 
 export const renovarSessao = (token: string) =>
   chamar<SessaoResponse>("/api/auth/renovar", { method: "POST" }, token);
+
+/** "Já paguei, verificar": sessão com o prazo atualizado (usa o token atual). */
+export const verificarAcesso = () => chamar<SessaoResponse>("/api/auth/renovar", { method: "POST" });
+
+// ---------- Plano anual (Pix) ----------
+
+export type Assinatura = {
+  acessoAte: string | null;
+  vencido: boolean;
+  diasRestantes: number | null;
+  preco: number;
+  /** Identificador da conta no Pix e na mensagem do WhatsApp (MF00012). */
+  codigo: string;
+  pixCopiaECola: string;
+  /** data:image/svg+xml do QR Code. */
+  pixQrCode: string;
+  recebedor: string;
+  /** Só dígitos, com DDI. */
+  whatsapp: string;
+};
+
+export const verAssinatura = () => chamar<Assinatura>("/api/assinatura");
+
+// ---------- Administração (só o dono do sistema) ----------
+
+export type SituacaoUsuario = "ATIVO" | "VENCIDO" | "BLOQUEADO";
+
+export type UsuarioAdmin = {
+  id: number;
+  codigo: string;
+  nome: string;
+  email: string;
+  criadoEm: string;
+  ultimoLogin: string | null;
+  admin: boolean;
+  situacao: SituacaoUsuario;
+  bloqueadoEm: string | null;
+  acessoAte: string | null;
+  diasRestantes: number | null;
+  cartoes: number;
+  lancamentos: number;
+  aparelhos: number;
+};
+
+export const listarUsuariosAdmin = () => chamar<UsuarioAdmin[]>("/api/admin/usuarios");
+export const definirAcessoUsuario = (id: number, acessoAte: string | null) =>
+  chamar<void>(`/api/admin/usuarios/${id}/acesso`, { method: "PUT", body: json({ acessoAte }) });
+export const maisUmAnoUsuario = (id: number) =>
+  chamar<{ acessoAte: string }>(`/api/admin/usuarios/${id}/mais-um-ano`, { method: "POST" });
+export const bloquearUsuario = (id: number) => chamar<void>(`/api/admin/usuarios/${id}/bloquear`, { method: "POST" });
+export const desbloquearUsuario = (id: number) => chamar<void>(`/api/admin/usuarios/${id}/desbloquear`, { method: "POST" });
+export const excluirUsuario = (id: number, email: string) =>
+  chamar<void>(`/api/admin/usuarios/${id}/excluir`, { method: "POST", body: json({ email }) });
 
 // "Esqueci minha senha": públicas; token "" = sem Authorization mesmo com sessão no navegador.
 export const pedirRedefinicaoSenha = (email: string) =>

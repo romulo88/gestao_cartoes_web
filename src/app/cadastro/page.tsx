@@ -25,7 +25,7 @@ export default function CadastroPage() {
     setEnviando(true);
     try {
       const r = await cadastrar(nome, email, senha);
-      salvarSessao({ token: r.token, usuarioId: r.usuarioId, nome: r.nome, email: r.email });
+      salvarSessao({ token: r.token, usuarioId: r.usuarioId, nome: r.nome, email: r.email, admin: r.admin });
       // Conta nova não tem cartão: começa por lá.
       router.replace("/cartoes");
     } catch (err) {

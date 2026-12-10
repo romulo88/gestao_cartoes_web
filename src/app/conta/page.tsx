@@ -1,10 +1,12 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import Link from "next/link";
 import { AppShell, Titulo } from "@/components/app-shell";
 import { Button, Campo, Cartao, Erro, Input } from "@/components/ui";
 import {
   AparelhoConectado,
+  Assinatura,
   Compartilhamento,
   criarCompartilhamento,
   desconectarAparelho,
@@ -14,8 +16,9 @@ import {
   listarCompartilhamentos,
   revogarCompartilhamento,
   trocarSenha,
+  verAssinatura,
 } from "@/lib/api";
-import { dataBr } from "@/lib/format";
+import { brl, dataBr } from "@/lib/format";
 import { aparelhoAtual, deixarDeManterConectado } from "@/lib/session";
 import { useSessaoObrigatoria } from "@/lib/use-sessao";
 
@@ -66,9 +69,34 @@ export default function ContaPage() {
           <Button type="submit">Salvar</Button>
         </form>
       </Cartao>
+      <PlanoAcesso />
       <AparelhosConectados key={versaoAparelhos} />
       <CompartilharPainel />
     </AppShell>
+  );
+}
+
+/** Prazo do plano anual e o caminho para renovar antes de vencer. Sem prazo: não mostra nada. */
+function PlanoAcesso() {
+  const [dados, setDados] = useState<Assinatura | null>(null);
+
+  useEffect(() => {
+    verAssinatura().then(setDados).catch(() => {});
+  }, []);
+
+  if (!dados || dados.acessoAte == null) return null;
+  const d = dados.diasRestantes ?? 0;
+  const acabando = d <= 7;
+  return (
+    <Cartao className="mt-6 max-w-md">
+      <h2 className="text-sm font-semibold text-slate-900">Plano</h2>
+      <p className={`mt-2 text-sm ${acabando ? "text-amber-700" : "text-slate-600"}`}>
+        Acesso até <strong>{dataBr(dados.acessoAte)}</strong> ({d === 0 ? "vence hoje" : d === 1 ? "falta 1 dia" : `faltam ${d} dias`})
+      </p>
+      <Link href="/renovar" className="mt-3 inline-block text-sm font-medium text-blue-600 hover:underline">
+        Renovar por 1 ano ({brl(dados.preco)}) →
+      </Link>
+    </Cartao>
   );
 }
 
