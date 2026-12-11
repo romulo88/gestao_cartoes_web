@@ -2,8 +2,9 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { agruparPorCategoria, BarraLimite, BarrasCategorias, GraficoMeses, GraficoReceitasDespesas, RoscasPorCartao } from "@/components/graficos";
+import { agruparPorCategoria, BarrasCategorias, GraficoMeses, GraficoReceitasDespesas, RoscasPorCartao } from "@/components/graficos";
 import { Bolinha, Cartao, COR_DEBITO, COR_FATURA_PAGA, COR_RECEITA, COR_TRANSFERENCIA, Quadradinho } from "@/components/ui";
+import { CartaoCredito } from "@/components/cartao-credito";
 import { TIPOS_DIA_A_DIA } from "@/lib/api";
 import type { Atividade, Conta, Dashboard, FaturasDoMes, Movimento, ProximoMesPainel, ReceitasDespesasMes } from "@/lib/api";
 import { brl, diaMes, mesAtual, mesCurto, somarMeses } from "@/lib/format";
@@ -63,7 +64,7 @@ function CardDespesasMensais({ mes, itens }: { mes: string; itens: Movimento[] }
           <p className="mt-1 text-2xl font-semibold text-slate-900">{itens.length ? brl(total) : "—"}</p>
           <p className="mt-1 text-xs text-slate-500">
             {itens.length === 0
-              ? "Nenhuma cadastrada. Use + Despesa mensal (aluguel, escola, luz...)."
+              ? "Nenhuma cadastrada. Cadastre em Contas fixas (aluguel, escola, luz...)."
               : `${itens.length} conta(s) · pago ${brl(pago)}${pendentes ? ` · falta ${brl(total - pago)} (${pendentes})` : " · tudo pago"}`}
             {atrasadas > 0 && <span className="ml-1.5 text-red-700">· ⚠ {atrasadas} atrasada(s)</span>}
           </p>
@@ -200,25 +201,17 @@ export function PainelVisao({
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {dados.cartoes.map((c) => {
             const conteudo = (
-              <Cartao className={`h-full ${somenteLeitura ? "" : "transition hover:border-slate-300"}`}>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2 text-sm font-medium text-slate-900">
-                    <Bolinha cor={c.cartao.cor} className="h-3 w-3" />
-                    {c.cartao.nome}
-                  </span>
-                  <span className="text-xs text-slate-400">
-                    fecha {diaMes(c.dataFechamento)} · vence {diaMes(c.dataVencimento)}
-                  </span>
-                </div>
-                <p className="mt-3 text-xl font-semibold text-slate-900">{brl(c.totalMes)}</p>
-                <div className="mt-3">
-                  {c.limite != null ? (
-                    <BarraLimite usado={c.emAberto} limite={c.limite} />
-                  ) : (
-                    <p className="text-xs text-slate-400">{brl(c.emAberto)} a vencer · sem limite cadastrado</p>
-                  )}
-                </div>
-              </Cartao>
+              <CartaoCredito
+                nome={c.cartao.nome}
+                cor={c.cartao.cor}
+                competencia={dados.competencia}
+                totalMes={c.totalMes}
+                limite={c.limite}
+                emAberto={c.emAberto}
+                dataFechamento={c.dataFechamento}
+                dataVencimento={c.dataVencimento}
+                clicavel={!somenteLeitura}
+              />
             );
             return somenteLeitura ? (
               <div key={c.cartao.id}>{conteudo}</div>
