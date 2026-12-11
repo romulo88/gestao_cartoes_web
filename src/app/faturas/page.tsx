@@ -71,8 +71,9 @@ function FaturasPageConteudo() {
       .then((d) => {
         setDados(d);
         setErro(null);
-        // Abre de cara as faturas com lançamento (ou recorrente previsto).
-        setAbertas(new Set(d.faturas.filter((f) => f.itens.length + f.previstos.length > 0).map((f) => f.cartao.id!)));
+        // Todas fechadas (pedido do Romulo, 11/12): os totais de todos os cartões cabem na tela
+        // sem rolar; clicar num cartão abre os lançamentos dele. Trocar de mês fecha de novo.
+        setAbertas(new Set());
       })
       .catch((e) => setErro(e.message));
   }, [sessao, mes]);
