@@ -44,9 +44,9 @@ export default function PainelPage() {
   const [recentes, setRecentes] = useState<Atividade[] | null>(null);
   const [proximoMes, setProximoMes] = useState<ProximoMesPainel | null>(null);
   const [despesasMensais, setDespesasMensais] = useState<{ mes: string; itens: Movimento[] } | null>(null);
-  // Lançar direto do painel (menos cliques): Pix/débito sai da conta na hora; despesa mensal vira
-  // conta fixa (espera o "Paguei"); receita avulsa entra na hora.
-  const [movimento, setMovimento] = useState<{ tipo: TipoMovimento; modo?: "debito" | "mensal" } | null>(null);
+  // Lançar direto do painel só o do dia a dia (menos cliques): Pix/débito sai da conta na hora;
+  // receita avulsa entra na hora. Despesa mensal (conta fixa) fica no Orçamento / Contas fixas.
+  const [movimento, setMovimento] = useState<{ tipo: TipoMovimento; modo?: "debito" } | null>(null);
   const [transferindo, setTransferindo] = useState(false);
 
   useEffect(() => {
@@ -117,19 +117,16 @@ export default function PainelPage() {
         Painel
       </Titulo>
 
-      {/* Lançar sem sair do painel: 2 colunas no celular, em linha a partir do sm. */}
+      {/* Lançar sem sair do painel: 2x2 no celular, em linha a partir do sm. */}
       <div className="mb-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <Button onClick={() => setFormAberto(true)}>+ Cartão</Button>
         <Button variant="secondary" onClick={() => setMovimento({ tipo: "DESPESA", modo: "debito" })}>
           + Débito/Pix
         </Button>
-        <Button variant="secondary" onClick={() => setMovimento({ tipo: "DESPESA", modo: "mensal" })}>
-          + Despesa mensal
-        </Button>
         <Button variant="secondary" onClick={() => setMovimento({ tipo: "RECEITA" })}>
           + Receita
         </Button>
-        <Button variant="secondary" className="col-span-2" onClick={() => setTransferindo(true)}>
+        <Button variant="secondary" onClick={() => setTransferindo(true)}>
           ⇄ Transferir
         </Button>
       </div>
