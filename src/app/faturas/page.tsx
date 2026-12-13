@@ -193,7 +193,7 @@ function FaturasPageConteudo() {
                                 key={`prev-${i.recorrenciaId}-${i.dataCobranca}-${i.numeroParcela}`}
                                 className="border-t border-dashed border-slate-200 text-slate-500"
                                 style={{ background: "repeating-linear-gradient(135deg, transparent 0 6px, #f8fafc 6px 12px)" }}
-                                title="Recorrente: vira compra no dia da cobrança"
+                                title="Assinatura: vira compra no dia da cobrança"
                               >
                                 <td className="py-2">{dataBr(i.dataCobranca).slice(0, 5)}</td>
                                 <td className="py-2 pr-2">

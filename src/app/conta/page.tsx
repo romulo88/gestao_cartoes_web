@@ -233,7 +233,7 @@ function CompartilharPainel() {
     <Cartao className="mt-6 max-w-xl">
       <h2 className="text-sm font-semibold text-slate-900">Compartilhar painel</h2>
       <p className="mt-1 text-sm text-slate-500">
-        Gere um link para ver o seu painel <strong>sem login e sem poder alterar nada</strong>. Lançamentos, cartões e
+        Gere um link para ver o seu painel <strong>sem login e sem poder alterar nada</strong>. Gastos, cartões e
         configurações não aparecem.
       </p>
       <p className="mt-1 text-sm text-slate-500">

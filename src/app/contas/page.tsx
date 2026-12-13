@@ -135,7 +135,7 @@ export default function ContasPage() {
           </>
         }
       >
-        Contas
+        Bancos
       </Titulo>
       {!editando && <Erro mensagem={erro} />}
 

@@ -49,7 +49,7 @@ export default function RecorrentesPage() {
 
   return (
     <AppShell sessao={sessao}>
-      <Titulo acoes={<Button onClick={() => setEditando("novo")}>+ Nova recorrência</Button>}>Recorrentes</Titulo>
+      <Titulo acoes={<Button onClick={() => setEditando("novo")}>+ Nova assinatura</Button>}>Assinaturas</Titulo>
       {!editando && <Erro mensagem={erro} />}
 
       {itens && itens.length === 0 && (
@@ -63,7 +63,7 @@ export default function RecorrentesPage() {
 
       {vigentes.length > 0 && (
         <Cartao className="mb-4">
-          <p className="text-xs text-slate-500">Custo mensal das recorrências ativas</p>
+          <p className="text-xs text-slate-500">Custo mensal das assinaturas ativas</p>
           <p className="mt-1 text-2xl font-semibold text-slate-900">{brl(custoMensal)}</p>
           <p className="mt-1 text-xs text-slate-400">
             {vigentes.length} ativa(s) · anuidades contam 1/12 por mês · {brl(custoMensal * 12)} por ano
@@ -216,7 +216,7 @@ function FormRecorrencia({
   }
 
   async function excluir() {
-    if (!rec || !confirm(`Excluir a recorrência "${rec.descricao}"? As compras já lançadas por ela continuam.`)) return;
+    if (!rec || !confirm(`Excluir a assinatura "${rec.descricao}"? As compras já lançadas por ela continuam.`)) return;
     setSalvando(true);
     try {
       await excluirRecorrencia(rec.id);
@@ -228,7 +228,7 @@ function FormRecorrencia({
   }
 
   return (
-    <Modal titulo={rec ? "Editar recorrência" : "Nova recorrência"} aberto onFechar={onFechar}>
+    <Modal titulo={rec ? "Editar assinatura" : "Nova assinatura"} aberto onFechar={onFechar}>
       {ativos.length === 0 ? (
         <p className="text-sm text-slate-600">Cadastre um cartão primeiro, na tela Cartões.</p>
       ) : (

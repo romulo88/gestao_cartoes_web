@@ -20,12 +20,12 @@ import { useRenovacaoSessao } from "@/lib/use-renovacao-sessao";
 
 const ITENS = [
   { href: "/painel", label: "Painel" },
-  { href: "/orcamento", label: "Orçamento" },
-  { href: "/contas", label: "Contas" },
-  { href: "/cartoes", label: "Cartões" },
-  { href: "/lancamentos", label: "Lançamentos" },
-  { href: "/recorrentes", label: "Recorrentes" },
+  { href: "/lancamentos", label: "Gastos" },
   { href: "/faturas", label: "Faturas" },
+  { href: "/orcamento", label: "Meu mês" },
+  { href: "/cartoes", label: "Cartões" },
+  { href: "/contas", label: "Bancos" },
+  { href: "/recorrentes", label: "Assinaturas" },
   { href: "/categorias", label: "Categorias" },
 ];
 

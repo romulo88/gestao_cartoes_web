@@ -46,7 +46,7 @@ export function GraficoMeses({
           {temPrevisto && (
             <span className="flex items-center gap-1.5">
               <span className="inline-block h-2.5 w-2.5 rounded-full border border-dashed border-slate-500" style={{ background: LISTRAS }} />
-              Recorrentes previstos
+              Assinaturas previstas
             </span>
           )}
         </div>
@@ -133,7 +133,7 @@ export function GraficoMeses({
             ))}
             {ponto.previstoRecorrente > 0 && (
               <p className="mt-1 flex items-center justify-between gap-3 border-t border-slate-700 pt-1 text-slate-300">
-                <span>+ recorrentes previstos</span>
+                <span>+ assinaturas previstas</span>
                 <span>{brl(ponto.previstoRecorrente)}</span>
               </p>
             )}
@@ -486,7 +486,7 @@ export function ProximasFaturasCartao({ dados, cor, limite }: { dados: ProximasF
                 (fixos {brl(m.fixo)} · variáveis {brl(m.total - m.fixo)})
               </span>
             )}
-            {m.previsto > 0 && <span className="text-slate-500"> + {brl(m.previsto)} de recorrentes previstos</span>}
+            {m.previsto > 0 && <span className="text-slate-500"> + {brl(m.previsto)} de assinaturas previstas</span>}
           </>
         ) : (
           <>
@@ -501,7 +501,7 @@ export function ProximasFaturasCartao({ dados, cor, limite }: { dados: ProximasF
             )}
             {(temFixo || temPrevisto) && (
               <span className="block text-[11px] text-slate-400">
-                {[temFixo && "Claro: despesas fixas", temPrevisto && "listrado: recorrentes ainda não lançados"].filter(Boolean).join(" · ")}
+                {[temFixo && "Claro: despesas fixas", temPrevisto && "listrado: assinaturas ainda não lançadas"].filter(Boolean).join(" · ")}
               </span>
             )}
           </>

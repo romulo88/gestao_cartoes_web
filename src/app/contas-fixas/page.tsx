@@ -112,7 +112,7 @@ export default function ContasFixasPage() {
       <Titulo acoes={<Button onClick={() => setEditando("nova")}>+ Nova conta fixa</Button>}>Contas fixas</Titulo>
       {!editando && <Erro mensagem={erro} />}
       <p className="mb-4 text-sm text-slate-500">
-        Cadastre uma vez: todo mês ela aparece no Orçamento como pendente, esperando o “Paguei”/“Recebi”.
+        Cadastre uma vez: todo mês ela aparece em Meu mês como pendente, esperando o “Paguei”/“Recebi”.
       </p>
       {lista && (
         <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -223,7 +223,7 @@ function FixasNoCartao({ recorrentes, compras }: { recorrentes: Recorrencia[] | 
           ),
         )}
         {recorrentes.length + compras.length === 0 && (
-          <li className="px-5 py-3 text-sm text-slate-400">Nenhuma. Marque “Despesa fixa” numa compra ou recorrência do cartão.</li>
+          <li className="px-5 py-3 text-sm text-slate-400">Nenhuma. Marque “Despesa fixa” numa compra parcelada ou numa assinatura do cartão.</li>
         )}
       </ul>
     </Cartao>

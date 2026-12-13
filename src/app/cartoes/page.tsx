@@ -231,7 +231,7 @@ export default function CartoesPage() {
               <Campo label="Titular (opcional)" dica="De quem é o cartão">
                 <Input value={form.titular} onChange={(e) => set("titular", e.target.value)} maxLength={60} placeholder="Ex.: Esposa" />
               </Campo>
-              <Campo label="Fatura paga pela conta" dica="Pré-selecionada no Orçamento">
+              <Campo label="Fatura paga pela conta" dica="Pré-selecionada em Meu mês">
                 <Select value={form.contaPagamentoId} onChange={(e) => set("contaPagamentoId", e.target.value ? Number(e.target.value) : "")}>
                   <option value="">Conta padrão</option>
                   {contas

@@ -117,7 +117,7 @@ export function ModalPagar({
   return (
     <Modal titulo={titulo} aberto onFechar={onFechar}>
       {contas.length === 0 ? (
-        <p className="text-sm text-slate-600">Cadastre uma conta primeiro, na tela Contas.</p>
+        <p className="text-sm text-slate-600">Cadastre uma conta primeiro, na tela Bancos.</p>
       ) : (
         <form onSubmit={confirmar} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
@@ -176,7 +176,7 @@ export function ModalTransferir({ contas, onFechar, onSalvo }: { contas: Conta[]
   return (
     <Modal titulo="Transferir entre contas" aberto onFechar={onFechar}>
       {ativas.length < 2 ? (
-        <p className="text-sm text-slate-600">É preciso ter pelo menos duas contas ativas (tela Contas).</p>
+        <p className="text-sm text-slate-600">É preciso ter pelo menos duas contas ativas (tela Bancos).</p>
       ) : (
         <form onSubmit={salvar} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
@@ -261,7 +261,7 @@ export function FormMovimento({
     e.preventDefault();
     const v = lerValor(valor);
     if (!v || v <= 0) return setErro("Informe um valor válido.");
-    if (avulso && contaId === "") return setErro("Escolha a conta (ou cadastre uma em Contas).");
+    if (avulso && contaId === "") return setErro("Escolha a conta (ou cadastre uma em Bancos).");
     setSalvando(true);
     setErro(null);
     try {
@@ -368,7 +368,7 @@ export function FormMovimento({
                 ? "Entra no saldo da conta na hora."
                 : "Sai do saldo da conta na hora."
             : modo === "mensal"
-              ? `Repete todo mês no dia ${Number(vencimento.slice(8, 10)) || "do vencimento"}. Cada mês fica pendente até você marcar “Paguei” (no Orçamento) - aí sai da conta.`
+              ? `Repete todo mês no dia ${Number(vencimento.slice(8, 10)) || "do vencimento"}. Cada mês fica pendente até você marcar “Paguei” (em Meu mês) - aí sai da conta.`
               : `Fica pendente até você marcar “${receita ? "Recebi" : "Paguei"}” no dia.`}
         </p>
         {!repetir && (

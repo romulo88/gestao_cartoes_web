@@ -146,7 +146,7 @@ function LancamentosConteudo() {
               <p className="flex items-center gap-2 text-sm font-medium text-slate-900">
                 <span className="truncate">{c.descricao}</span>
                 {c.recorrenciaId != null && (
-                  <span className="shrink-0 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700" title="Lançada por uma recorrência">
+                  <span className="shrink-0 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700" title="Lançada por uma assinatura">
                     ↻ recorrente
                   </span>
                 )}
@@ -218,7 +218,7 @@ function LancamentosConteudo() {
 
   return (
     <AppShell sessao={sessao}>
-      <Titulo acoes={<Button onClick={() => setForm({ aberto: true, compra: null })}>+ Nova compra</Button>}>Lançamentos</Titulo>
+      <Titulo acoes={<Button onClick={() => setForm({ aberto: true, compra: null })}>+ Nova compra</Button>}>Gastos</Titulo>
 
       {/* Filtros numa linha só, acima da lista */}
       <div className="mb-4 grid gap-2 sm:grid-cols-[1fr_180px_180px_auto]">

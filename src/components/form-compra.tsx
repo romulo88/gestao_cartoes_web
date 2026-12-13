@@ -27,7 +27,7 @@ export function CheckFixa({ checked, onChange }: { checked: boolean; onChange: (
     <label className="flex items-start gap-2 text-sm text-slate-700">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-slate-900" />
       <span>
-        Despesa fixa (mostrar no Orçamento)
+        Despesa fixa (mostrar em Meu mês)
         <span className="block text-xs text-slate-500">Seguro, assinatura... Entra no custo fixo do mês; o valor já está na fatura.</span>
       </span>
     </label>
@@ -271,7 +271,7 @@ export function FormCompra({
           </Campo>
 
           {compra?.recorrenciaId != null ? (
-            <p className="text-xs text-slate-500">Gerada por uma recorrência: marque “Despesa fixa” lá, em Recorrentes.</p>
+            <p className="text-xs text-slate-500">Gerada por uma assinatura: marque “Despesa fixa” lá, em Assinaturas.</p>
           ) : qtd >= 2 ? (
             <CheckFixa checked={fixa} onChange={setFixa} />
           ) : null}
