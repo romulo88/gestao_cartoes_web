@@ -208,7 +208,7 @@ export default function CartoesPage() {
             <Campo label="Nome">
               <Input value={form.nome} onChange={(e) => set("nome", e.target.value)} required maxLength={60} placeholder="Ex.: Inter, XP, Azul" autoFocus />
             </Campo>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <Campo label="Bandeira (opcional)">
                 <Input value={form.bandeira} onChange={(e) => set("bandeira", e.target.value)} maxLength={30} placeholder="Mastercard" />
               </Campo>
@@ -216,7 +216,7 @@ export default function CartoesPage() {
                 <Input value={form.finalCartao} onChange={(e) => set("finalCartao", e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" placeholder="1234" />
               </Campo>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <Campo label="Dia do fechamento" dica="Compra nesse dia já vai para a próxima fatura">
                 <Input type="number" min={1} max={31} value={form.diaFechamento} onChange={(e) => set("diaFechamento", e.target.value)} required />
               </Campo>
@@ -227,7 +227,7 @@ export default function CartoesPage() {
             <Campo label="Limite (opcional)">
               <InputValor value={form.limite} onChange={(v) => set("limite", v)} />
             </Campo>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <Campo label="Titular (opcional)" dica="De quem é o cartão">
                 <Input value={form.titular} onChange={(e) => set("titular", e.target.value)} maxLength={60} placeholder="Ex.: Esposa" />
               </Campo>

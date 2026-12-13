@@ -104,7 +104,8 @@ export function Button({ variant = "primary", className, ...rest }: ButtonProps)
 
 export function Campo({ label, children, dica }: { label: string; children: ReactNode; dica?: ReactNode }) {
   return (
-    <label className="block">
+    // min-w-0: dentro de grid, o campo pode encolher até a largura da coluna (senão estoura a tela).
+    <label className="block min-w-0">
       <span className="mb-1.5 block text-xs font-medium text-slate-600">{label}</span>
       {children}
       {dica && <span className="mt-1 block text-xs text-slate-400">{dica}</span>}
@@ -129,7 +130,7 @@ export function Modal({
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 sm:items-center sm:px-4" onClick={onFechar}>
       <div
-        className={`max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-lg sm:rounded-2xl ${largo ? "sm:max-w-2xl" : "sm:max-w-md"}`}
+        className={`max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-lg sm:rounded-2xl ${largo ? "sm:max-w-2xl" : "sm:max-w-md"}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-start justify-between gap-3">

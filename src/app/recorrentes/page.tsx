@@ -236,7 +236,7 @@ function FormRecorrencia({
           <Campo label="Descrição">
             <Input value={descricao} onChange={(e) => setDescricao(e.target.value)} required maxLength={160} placeholder="Ex.: Netflix, Anuidade Inter" autoFocus />
           </Campo>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Campo label="Valor de cada cobrança (R$)">
               <InputValor value={valor} onChange={setValor} required />
             </Campo>
@@ -247,7 +247,7 @@ function FormRecorrencia({
               </Select>
             </Campo>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Campo label="Cartão">
               <Select value={cartaoEscolhido} onChange={(e) => setCartaoId(Number(e.target.value))}>
                 {ativos.map((c) => (
@@ -272,7 +272,7 @@ function FormRecorrencia({
               <Input type="number" min={1} max={72} value={parcelas} onChange={(e) => setParcelas(e.target.value)} required />
             </Campo>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Campo label="Próxima cobrança" dica={rec ? `Dia ${rec.diaCobranca} de cada ${periodicidade === "ANUAL" ? "ano" : "mês"}` : "Repete nesse dia"}>
               <Input type="date" value={proxima} onChange={(e) => setProxima(e.target.value)} required />
             </Campo>

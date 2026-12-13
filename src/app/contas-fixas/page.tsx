@@ -299,7 +299,7 @@ function FormContaFixa({
   return (
     <Modal titulo={fixa ? "Editar conta fixa" : "Nova conta fixa"} aberto onFechar={onFechar}>
       <form onSubmit={salvar} className="space-y-4">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <Campo label="Tipo">
             <Select
               value={tipo}
@@ -317,7 +317,7 @@ function FormContaFixa({
             <Input value={descricao} onChange={(e) => setDescricao(e.target.value)} required maxLength={160} placeholder="Ex.: Aluguel" autoFocus />
           </Campo>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <Campo label="Valor (R$)" dica="Valor de cada mês">
             <InputValor value={valor} onChange={setValor} required />
           </Campo>
@@ -325,7 +325,7 @@ function FormContaFixa({
             <Input type="number" min={1} max={31} value={dia} onChange={(e) => setDia(e.target.value)} required />
           </Campo>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <Campo label="Categoria">
             <SeletorCategoria
               valor={categoriaId}
@@ -339,7 +339,7 @@ function FormContaFixa({
             <SelectConta contas={contas} valor={contaId} onChange={setContaId} vazio="Conta padrão" />
           </Campo>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <Campo label="A partir de">
             <Input type="month" value={inicio} onChange={(e) => setInicio(e.target.value)} required />
           </Campo>

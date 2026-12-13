@@ -196,7 +196,7 @@ export default function ContasPage() {
             <Campo label="Nome">
               <Input value={form.nome} onChange={(e) => set("nome", e.target.value)} required maxLength={60} placeholder="Ex.: Nubank, Itaú, Carteira" autoFocus />
             </Campo>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <Campo label="Tipo">
                 <Select value={form.tipo} onChange={(e) => set("tipo", e.target.value as TipoConta)}>
                   {(Object.keys(NOME_TIPO_CONTA) as TipoConta[]).map((t) => (
@@ -210,7 +210,7 @@ export default function ContasPage() {
                 <Input value={form.titular} onChange={(e) => set("titular", e.target.value)} maxLength={60} placeholder="Ex.: Esposa" />
               </Campo>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <Campo label="Saldo inicial (R$)" dica="Negativo: toque no +">
                 <InputValor value={form.saldoInicial} onChange={(v) => set("saldoInicial", v)} permitirNegativo required />
               </Campo>

@@ -10,6 +10,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#0f172a",
+  // Android: o teclado encolhe a área da página (o modal cabe acima dele, sem ficar por baixo).
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

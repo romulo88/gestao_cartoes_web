@@ -255,7 +255,7 @@ function CompartilharPainel() {
         <div className="mt-4 rounded-xl bg-blue-50 p-4">
           <p className="text-sm font-medium text-slate-900">Link de &quot;{novo.nome}&quot; criado</p>
           <div className="mt-2 flex gap-2">
-            <Input readOnly value={novo.url} onFocus={(e) => e.target.select()} className="!bg-white !text-xs" aria-label="Link do painel" />
+            <Input readOnly value={novo.url} onFocus={(e) => e.target.select()} className="!bg-white !text-base sm:!text-xs" aria-label="Link do painel" />
             <Button type="button" variant="secondary" onClick={copiar} className="shrink-0 !bg-white">
               {copiado ? "Copiado ✓" : "Copiar"}
             </Button>

@@ -214,7 +214,7 @@ function ModalAjuste({
           Saldo calculado hoje: <strong>{brl(saldoAtual)}</strong>. Informe o que o banco mostra; a diferença entra como ajuste (não conta
           como receita nem despesa).
         </p>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <Campo label="Saldo no banco (R$)">
             <InputValor value={valor} onChange={setValor} permitirNegativo required autoFocus />
           </Campo>

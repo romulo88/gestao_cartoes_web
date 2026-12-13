@@ -120,7 +120,7 @@ export function ModalPagar({
         <p className="text-sm text-slate-600">Cadastre uma conta primeiro, na tela Contas.</p>
       ) : (
         <form onSubmit={confirmar} className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Campo label="Data do pagamento">
               <Input type="date" value={data} onChange={(e) => setData(e.target.value)} required />
             </Campo>
@@ -179,7 +179,7 @@ export function ModalTransferir({ contas, onFechar, onSalvo }: { contas: Conta[]
         <p className="text-sm text-slate-600">É preciso ter pelo menos duas contas ativas (tela Contas).</p>
       ) : (
         <form onSubmit={salvar} className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Campo label="De">
               <SelectConta contas={ativas} valor={origem} onChange={setOrigem} />
             </Campo>
@@ -187,7 +187,7 @@ export function ModalTransferir({ contas, onFechar, onSalvo }: { contas: Conta[]
               <SelectConta contas={ativas} valor={destino} onChange={setDestino} vazio="Escolha" />
             </Campo>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Campo label="Valor (R$)">
               <InputValor value={valor} onChange={setValor} required autoFocus />
             </Campo>
@@ -329,7 +329,7 @@ export function FormMovimento({
             autoFocus
           />
         </Campo>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <Campo label="Valor (R$)">
             <InputValor value={valor} onChange={setValor} required />
           </Campo>
@@ -337,7 +337,7 @@ export function FormMovimento({
             <Input type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} required />
           </Campo>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <Campo label="Categoria">
             <SeletorCategoria
               valor={categoriaId}

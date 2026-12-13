@@ -166,7 +166,7 @@ export function FormCompra({
           <Campo label="Descrição">
             <Input value={descricao} onChange={(e) => setDescricao(e.target.value)} required maxLength={160} placeholder="Ex.: Geladeira, Mercado, Uber" autoFocus />
           </Campo>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Campo label="Valor total (R$)">
               <InputValor value={valor} onChange={setValor} required />
             </Campo>
@@ -183,7 +183,7 @@ export function FormCompra({
               <Input type="number" min={1} max={72} value={parcelas} onChange={(e) => setParcelas(e.target.value)} required />
             </Campo>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Campo label="Cartão">
               <Select
                 value={cartaoId}
@@ -244,7 +244,7 @@ export function FormCompra({
                 <Select
                   value={primeira}
                   onChange={(e) => setFaturaManual(e.target.value)}
-                  className="!w-auto !bg-white !py-1.5 !text-xs"
+                  className="!w-auto !bg-white !py-1.5 !text-base sm:!text-xs"
                   aria-label="Mudar fatura da 1ª parcela"
                 >
                   {opcoesFatura.map((m) => (
