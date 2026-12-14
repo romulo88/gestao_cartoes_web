@@ -251,7 +251,8 @@ export function renovarPeloAparelho(): Promise<ResultadoAparelho> {
 
 async function chamar<T>(caminho: string, init: RequestInit = {}, token?: string, repetida = false): Promise<T> {
   const headers: Record<string, string> = { ...(init.headers as Record<string, string>) };
-  if (init.body) headers["Content-Type"] = "application/json";
+  // FormData (upload de arquivo): o navegador põe o multipart com o boundary sozinho.
+  if (init.body && !(init.body instanceof FormData)) headers["Content-Type"] = "application/json";
   // O token que vai ao servidor é o renovado (session.ts), não o do login guardado na Sessao.
   const sessao = getSessaoSnapshot();
   const t = token ?? (sessao ? tokenAtual(sessao.token) : undefined);
@@ -461,6 +462,38 @@ export const criarCompra = (c: CompraRequest) => chamar<Compra>("/api/compras", 
 export const atualizarCompra = (id: number, c: CompraRequest) =>
   chamar<Compra>(`/api/compras/${id}`, { method: "PUT", body: json(c) });
 export const excluirCompra = (id: number) => chamar<void>(`/api/compras/${id}`, { method: "DELETE" });
+
+// ---------- Importar fatura em PDF (Cartões) ----------
+
+/** Compra reconstruída de uma linha da fatura (ver ImportacaoFaturaService no backend). */
+export type ItemPreviaImportacao = {
+  dataCompra: string;
+  descricao: string;
+  valorParcela: number;
+  parcelaAtual: number;
+  totalParcelas: number;
+  valorTotal: number;
+  categoriaId: number | null;
+  aVencer: boolean;
+  duplicada: boolean;
+  selecionada: boolean;
+};
+export type PreviaImportacao = {
+  competencia: string;
+  competenciaDetectada: boolean;
+  vencimento: string | null;
+  itens: ItemPreviaImportacao[];
+  creditosIgnorados: number;
+};
+/** false = servidor sem a chave da API (o botão não aparece). */
+export const importacaoDisponivel = () => chamar<{ disponivel: boolean }>("/api/cartoes/importar-fatura/disponivel");
+export function lerFaturaPdf(cartaoId: number, arquivo: File) {
+  const dados = new FormData();
+  dados.append("arquivo", arquivo);
+  return chamar<PreviaImportacao>(`/api/cartoes/${cartaoId}/importar-fatura`, { method: "POST", body: dados });
+}
+export const criarComprasEmLote = (compras: CompraRequest[]) =>
+  chamar<{ criadas: number }>("/api/compras/lote", { method: "POST", body: json({ compras }) });
 
 // ---------- Recorrências (assinaturas, anuidades) ----------
 

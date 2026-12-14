@@ -12,10 +12,12 @@ import {
   excluirCartao,
   listarCartoes,
   listarContas,
+  importacaoDisponivel,
   proximasFaturas,
   ProximasFaturas,
 } from "@/lib/api";
 import { ProximasFaturasCartao } from "@/components/graficos";
+import { ImportarFatura } from "@/components/importar-fatura";
 import { brl, lerValor, valorParaInput } from "@/lib/format";
 import { useSessaoObrigatoria } from "@/lib/use-sessao";
 
@@ -44,6 +46,9 @@ export default function CartoesPage() {
   const [salvando, setSalvando] = useState(false);
   const [contas, setContas] = useState<Conta[]>([]);
   const [proximas, setProximas] = useState<Map<number, ProximasFaturas>>(new Map());
+  const [importar, setImportar] = useState(false);
+  /** Só mostra "Importar fatura" se o servidor tiver a chave da API (senão daria 503). */
+  const [podeImportar, setPodeImportar] = useState(false);
 
   function carregar() {
     listarCartoes().then(setCartoes).catch((e) => setErro(e.message));
@@ -56,6 +61,10 @@ export default function CartoesPage() {
 
   useEffect(() => {
     if (sessao) carregar();
+    if (sessao)
+      importacaoDisponivel()
+        .then((r) => setPodeImportar(r.disponivel))
+        .catch(() => setPodeImportar(false));
   }, [sessao]);
 
   if (!sessao) return null;
@@ -132,9 +141,16 @@ export default function CartoesPage() {
     <AppShell sessao={sessao}>
       <Titulo
         acoes={
-          <Button onClick={() => abrir("novo")} disabled={(cartoes?.length ?? 0) >= MAX_CARTOES}>
-            + Novo cartão
-          </Button>
+          <>
+            {podeImportar && (cartoes?.some((c) => c.ativo) ?? false) && (
+              <Button variant="secondary" onClick={() => setImportar(true)}>
+                Importar fatura
+              </Button>
+            )}
+            <Button onClick={() => abrir("novo")} disabled={(cartoes?.length ?? 0) >= MAX_CARTOES}>
+              + Novo cartão
+            </Button>
+          </>
         }
       >
         Cartões
@@ -201,6 +217,8 @@ export default function CartoesPage() {
           </button>
         ))}
       </div>
+
+      {importar && cartoes && <ImportarFatura cartoes={cartoes} onFechar={() => setImportar(false)} onImportou={carregar} />}
 
       <Modal titulo={editando === "novo" ? "Novo cartão" : "Editar cartão"} aberto={!!form} onFechar={fechar}>
         {form && (

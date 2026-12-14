@@ -14,6 +14,10 @@ const nextConfig: NextConfig = {
   // Com basePath o proxy abaixo também passa a existir sob o prefixo (/minhasfinancas/api/*).
   basePath: process.env.NEXT_PUBLIC_BASE_PATH || undefined,
   output: "standalone",
+  experimental: {
+    // Importar fatura: a leitura do PDF pela IA pode passar dos 30 s padrão do proxy /api.
+    proxyTimeout: 180_000,
+  },
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${BACKEND_URL}/api/:path*` }];
   },
