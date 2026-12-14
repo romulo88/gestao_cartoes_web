@@ -85,6 +85,11 @@ export default function LoginPage() {
           Criar conta
         </Link>
       </p>
+      <p className="mt-4 text-center text-xs">
+        <Link href="/privacidade" className="text-slate-400 hover:text-blue-600 hover:underline">
+          Política de privacidade
+        </Link>
+      </p>
     </AuthLayout>
   );
 }

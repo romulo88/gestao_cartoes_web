@@ -174,7 +174,10 @@ export function ImportarFatura({
             </Campo>
           )}
           <p className="text-xs text-slate-400">
-            O PDF é usado só para ler os lançamentos e não fica guardado no sistema.
+            O PDF é usado só para ler os lançamentos e não fica guardado no sistema.{" "}
+            <Link href="/privacidade" target="_blank" className="underline hover:text-blue-600">
+              Saiba mais
+            </Link>
           </p>
           <Erro mensagem={erro} />
           <div className="flex justify-end gap-2">

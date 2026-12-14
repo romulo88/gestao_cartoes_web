@@ -51,6 +51,13 @@ export default function CadastroPage() {
           <Button type="submit" disabled={enviando} className="w-full">
             {enviando ? "Criando..." : "Criar conta"}
           </Button>
+          <p className="text-center text-xs text-slate-500">
+            Ao criar a conta, você concorda com a{" "}
+            <Link href="/privacidade" target="_blank" className="font-medium text-blue-600 hover:underline">
+              Política de privacidade
+            </Link>
+            .
+          </p>
         </form>
       )}
       <p className="mt-6 text-center text-sm text-slate-500">
