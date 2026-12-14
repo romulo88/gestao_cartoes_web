@@ -174,8 +174,7 @@ export function ImportarFatura({
             </Campo>
           )}
           <p className="text-xs text-slate-400">
-            A leitura é feita por inteligência artificial (Claude, da Anthropic): o PDF é enviado só para ler os lançamentos e não fica
-            guardado no sistema.
+            O PDF é usado só para ler os lançamentos e não fica guardado no sistema.
           </p>
           <Erro mensagem={erro} />
           <div className="flex justify-end gap-2">
