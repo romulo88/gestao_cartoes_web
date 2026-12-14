@@ -202,6 +202,8 @@ export class ApiError extends Error {
 
 /** Login com e-mail ainda não confirmado (403, diferente de conta bloqueada). */
 export const emailNaoConfirmado = (err: unknown) => err instanceof ApiError && err.codigo === "Email Not Confirmed";
+/** PDF da fatura com senha (sem senha ou senha errada): a tela mostra o campo de senha. */
+export const pdfPedeSenha = (err: unknown) => err instanceof ApiError && err.codigo === "PDF Password";
 
 // ---------- Acesso vencido (402) ----------
 
@@ -487,9 +489,10 @@ export type PreviaImportacao = {
 };
 /** false = servidor sem a chave da API (o botão não aparece). */
 export const importacaoDisponivel = () => chamar<{ disponivel: boolean }>("/api/cartoes/importar-fatura/disponivel");
-export function lerFaturaPdf(cartaoId: number, arquivo: File) {
+export function lerFaturaPdf(cartaoId: number, arquivo: File, senha?: string) {
   const dados = new FormData();
   dados.append("arquivo", arquivo);
+  if (senha) dados.append("senha", senha);
   return chamar<PreviaImportacao>(`/api/cartoes/${cartaoId}/importar-fatura`, { method: "POST", body: dados });
 }
 export const criarComprasEmLote = (compras: CompraRequest[]) =>

@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { Button, Campo, Erro, Modal, Select } from "@/components/ui";
+import { Button, Campo, Erro, Input, Modal, Select } from "@/components/ui";
 import {
   Cartao,
   Categoria,
   criarComprasEmLote,
   lerFaturaPdf,
   listarCategorias,
+  pdfPedeSenha,
   PreviaImportacao,
 } from "@/lib/api";
 import { brl, dataBr, mesCurto, somarMeses } from "@/lib/format";
@@ -35,6 +36,9 @@ export function ImportarFatura({
   const ativos = useMemo(() => cartoes.filter((c) => c.ativo), [cartoes]);
   const [cartaoId, setCartaoId] = useState<number | "">(() => (ativos.length === 1 ? ativos[0].id : ""));
   const [arquivo, setArquivo] = useState<File | null>(null);
+  /** Só aparece depois que o servidor diz que o PDF tem senha; é enviada junto e não fica guardada. */
+  const [pedeSenha, setPedeSenha] = useState(false);
+  const [senha, setSenha] = useState("");
   const [lendo, setLendo] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -57,11 +61,13 @@ export function ImportarFatura({
     setErro(null);
     setLendo(true);
     try {
-      const p = await lerFaturaPdf(cartaoId, arquivo);
+      const p = await lerFaturaPdf(cartaoId, arquivo, pedeSenha ? senha : undefined);
       setPrevia(p);
       setCompetencia(p.competencia);
       setLinhas(p.itens.map((i) => ({ ...i, marcada: i.selecionada })));
+      setSenha("");
     } catch (err) {
+      if (pdfPedeSenha(err)) setPedeSenha(true);
       setErro(err instanceof Error ? err.message : "Não deu para ler a fatura");
     } finally {
       setLendo(false);
@@ -141,15 +147,32 @@ export function ImportarFatura({
               ))}
             </Select>
           </Campo>
-          <Campo label="PDF da fatura" dica="Até 8MB. Se o PDF tiver senha, baixe uma cópia sem senha no app do banco.">
+          <Campo label="PDF da fatura" dica="Até 8MB. Se tiver senha, o sistema pede em seguida.">
             <input
               type="file"
               accept="application/pdf,.pdf"
-              onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
+              onChange={(e) => {
+                setArquivo(e.target.files?.[0] ?? null);
+                setPedeSenha(false);
+                setSenha("");
+                setErro(null);
+              }}
               required
               className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-full file:border-0 file:bg-slate-900 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white"
             />
           </Campo>
+          {pedeSenha && (
+            <Campo label="Senha do PDF" dica="A mesma que o banco pede para abrir a fatura (muitos usam os primeiros dígitos do CPF). Não fica guardada.">
+              <Input
+                type="password"
+                value={senha}
+                onChange={(e) => setSenha(e.target.value)}
+                autoComplete="off"
+                autoFocus
+                required
+              />
+            </Campo>
+          )}
           <p className="text-xs text-slate-400">
             A leitura é feita por inteligência artificial (Claude, da Anthropic): o PDF é enviado só para ler os lançamentos e não fica
             guardado no sistema.
