@@ -119,12 +119,15 @@ export function Modal({
   onFechar,
   children,
   largo,
+  aoLadoDoTitulo,
 }: {
   titulo: string;
   aberto: boolean;
   onFechar: () => void;
   children: ReactNode;
   largo?: boolean;
+  /** Selo/aviso ao lado do título (quebra para baixo no celular). */
+  aoLadoDoTitulo?: ReactNode;
 }) {
   if (!aberto) return null;
   return (
@@ -134,7 +137,10 @@ export function Modal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-start justify-between gap-3">
-          <h2 className="text-base font-semibold text-slate-900">{titulo}</h2>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <h2 className="text-base font-semibold text-slate-900">{titulo}</h2>
+            {aoLadoDoTitulo}
+          </div>
           <button type="button" onClick={onFechar} className="text-slate-400 hover:text-slate-600" aria-label="Fechar">
             ✕
           </button>

@@ -112,7 +112,17 @@ export function ImportarFatura({
   const ocultas = linhas.length - linhas.filter((l) => l.aVencer).length;
 
   return (
-    <Modal titulo="Importar fatura em PDF" aberto onFechar={onFechar} largo>
+    <Modal
+      titulo="Importar fatura em PDF"
+      aberto
+      onFechar={onFechar}
+      largo
+      aoLadoDoTitulo={
+        <span className="rounded-md bg-amber-100 px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-900 ring-1 ring-amber-300">
+          ⚠ A fatura será descartada após a importação das compras
+        </span>
+      }
+    >
       {criadas !== null ? (
         <div className="space-y-4">
           <p className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
