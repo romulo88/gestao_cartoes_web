@@ -59,7 +59,8 @@ export default function PainelPage() {
       .catch((e) => setErro(e.message));
   }, [sessao]);
 
-  const carregar = useCallback(() => {
+  // Só o que depende do mês escolhido: trocar de mês recarrega estes dois e nada mais.
+  const carregarMes = useCallback(() => {
     if (!mes) return;
     dashboard(mes)
       .then((d) => {
@@ -71,7 +72,10 @@ export default function PainelPage() {
     faturasDoMes(mes)
       .then(setFaturas)
       .catch(() => setFaturas(null));
-    // Não dependem do mês escolhido, mas recarregam junto (ex.: depois de lançar uma compra).
+  }, [mes]);
+
+  // Não dependem do mês escolhido: carregam ao abrir e depois de lançar algo.
+  const carregarGeral = useCallback(() => {
     listarContas()
       .then(setContas)
       .catch(() => setContas(null));
@@ -101,11 +105,20 @@ export default function PainelPage() {
         setDespesasMensais(null);
         setProximoMes(null);
       });
-  }, [mes]);
+  }, []);
+
+  const carregar = useCallback(() => {
+    carregarMes();
+    carregarGeral();
+  }, [carregarMes, carregarGeral]);
 
   useEffect(() => {
-    if (sessao) carregar();
-  }, [sessao, carregar]);
+    if (sessao) carregarMes();
+  }, [sessao, carregarMes]);
+
+  useEffect(() => {
+    if (sessao) carregarGeral();
+  }, [sessao, carregarGeral]);
 
   if (!sessao || !mes) return null;
 

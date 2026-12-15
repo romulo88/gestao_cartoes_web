@@ -34,8 +34,8 @@ export default function PrivacidadePage() {
                 cifrado, que nem nós conseguimos ler).
               </li>
               <li>
-                <strong>O que você lança no sistema:</strong> contas, cartões (apelido, bandeira, limite, dias de fechamento e
-                vencimento - nunca o número do cartão), compras, parcelas, receitas, despesas, contas fixas, categorias e
+                <strong>O que você lança no sistema:</strong> contas, cartões (apelido, bandeira, os 4 últimos dígitos se você
+                informar, limite, dias de fechamento e vencimento - nunca o número completo), compras, parcelas, receitas, despesas, contas fixas, categorias e
                 orçamento.
               </li>
               <li>
