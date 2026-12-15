@@ -20,6 +20,7 @@ import {
   listarContas,
   Movimento,
   ProximoMesPainel,
+  ResumoMesPainel,
   receitasDespesas,
   ReceitasDespesasMes,
   orcamentoDoPainel,
@@ -43,6 +44,7 @@ export default function PainelPage() {
   const [contas, setContas] = useState<Conta[] | null>(null);
   const [recentes, setRecentes] = useState<Atividade[] | null>(null);
   const [proximoMes, setProximoMes] = useState<ProximoMesPainel | null>(null);
+  const [resumo, setResumo] = useState<{ mes: string; r: ResumoMesPainel | null } | null>(null);
   const [despesasMensais, setDespesasMensais] = useState<{ mes: string; itens: Movimento[] } | null>(null);
   // Lançar direto do painel só o do dia a dia (menos cliques): Pix/débito sai da conta na hora;
   // receita avulsa entra na hora. Despesa mensal (conta fixa) fica no Orçamento / Contas fixas.
@@ -100,10 +102,12 @@ export default function PainelPage() {
             : { mes: p.mesAtual, itens: doMes },
         );
         setProximoMes(proximo);
+        setResumo({ mes: p.mesAtual, r: p.resumo ?? null });
       })
       .catch(() => {
         setDespesasMensais(null);
         setProximoMes(null);
+        setResumo(null);
       });
   }, []);
 
@@ -168,6 +172,7 @@ export default function PainelPage() {
           receitasDespesas={receitasDespesasMeses}
           despesasMensais={despesasMensais}
           proximoMes={proximoMes}
+          resumo={resumo}
         />
       )}
 

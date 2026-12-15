@@ -19,7 +19,7 @@ import {
   TIPOS_DIA_A_DIA,
   TipoMovimento,
 } from "@/lib/api";
-import { brl, dataBr, diaMes, hojeIso, mesAtual, mesCurto } from "@/lib/format";
+import { brl, dataBr, diaMes, hojeIso, mesAtual, mesCurto, mesLongo } from "@/lib/format";
 import { useDadosBase } from "@/lib/use-dados-base";
 import { useSessaoObrigatoria } from "@/lib/use-sessao";
 
@@ -85,6 +85,45 @@ function FixasNoCartao({ o }: { o: Orcamento }) {
   );
 }
 
+/**
+ * Saldo previsto com contexto: em vez de um número (às vezes vermelho) solto, diz com quanto o mês
+ * termina ou quanto falta, com a barra do que já foi pago das contas do mês.
+ */
+function PrevistoComContexto({ previsto, fim, nomeMes, pago, total }: { previsto: number | null; fim: string; nomeMes: string; pago: number; total: number }) {
+  const pct = total > 0 ? Math.min(100, (pago / total) * 100) : 0;
+  if (previsto == null) {
+    return (
+      <Cartao className="sm:col-span-2">
+        <p className="text-xs font-medium text-slate-500">Saldo previsto em {fim}</p>
+        <p className="mt-1 text-2xl font-semibold text-slate-900">—</p>
+        <p className="mt-1 text-xs text-slate-500">cadastre suas contas</p>
+      </Cartao>
+    );
+  }
+  const falta = previsto < 0;
+  return (
+    <Cartao className={`sm:col-span-2 ${falta ? "border-amber-200" : ""}`}>
+      <p className={`text-[11px] font-semibold uppercase tracking-wide ${falta ? "text-amber-700" : "text-emerald-700"}`}>
+        {falta ? "Falta dinheiro" : "Sobra no fim do mês"}
+      </p>
+      <p className="mt-1 text-sm text-slate-600">
+        {falta ? `Para pagar tudo o que vence até ${fim}, faltam` : `Se tudo o que falta for pago, você termina ${nomeMes} com`}
+      </p>
+      <p className={`mt-1 text-3xl font-bold tabular-nums ${falta ? "text-amber-700" : "text-slate-900"}`}>{brl(Math.abs(previsto))}</p>
+      {total > 0 && (
+        <>
+          <div className={`mt-3 h-2 overflow-hidden rounded-full ${falta ? "bg-amber-100" : "bg-slate-100"}`}>
+            <div className={`h-full rounded-full ${falta ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${pct}%` }} />
+          </div>
+          <p className="mt-1.5 text-xs text-slate-500">
+            {Math.round(pct)}% das contas do mês já pagas ({brl(pago)} de {brl(total)})
+          </p>
+        </>
+      )}
+    </Cartao>
+  );
+}
+
 export default function OrcamentoPage() {
   return (
     <Suspense>
@@ -146,7 +185,7 @@ function OrcamentoPageConteudo() {
             {m.recorrenteId != null && <span className="ml-1.5 text-xs text-slate-400">↻</span>}
           </span>
           <span className="block truncate text-xs text-slate-500">
-            {m.situacao === "ATRASADO" && <span className="mr-1.5 text-red-700">⚠ atrasado ·</span>}
+            {m.situacao === "ATRASADO" && <span className="mr-1.5 rounded bg-amber-50 px-1.5 py-px font-medium text-amber-800">venceu</span>}
             {[m.categoria?.nome, m.conta?.nome].filter(Boolean).join(" · ") || "sem categoria"}
           </span>
         </button>
@@ -165,7 +204,7 @@ function OrcamentoPageConteudo() {
           ) : (
             <button
               onClick={() => setPagando({ tipo: "movimento", m })}
-              className={`rounded-full border px-2.5 py-0.5 text-xs hover:bg-slate-50 ${m.situacao === "ATRASADO" ? "border-red-300 text-red-700" : "border-slate-300 text-slate-900"}`}
+              className={`rounded-full border px-2.5 py-0.5 text-xs hover:bg-slate-50 ${m.situacao === "ATRASADO" ? "border-amber-300 text-amber-800" : "border-slate-300 text-slate-900"}`}
             >
               {receita ? "Recebi" : "Paguei"}
             </button>
@@ -183,7 +222,7 @@ function OrcamentoPageConteudo() {
           <Bolinha cor={f.cartao.cor} /> {f.cartao.nome}
         </span>
         <span className="block truncate text-xs text-slate-500">
-          {f.situacao === "ATRASADO" && !f.pagamento && <span className="mr-1.5 text-red-700">⚠ atrasada ·</span>}
+          {f.situacao === "ATRASADO" && !f.pagamento && <span className="mr-1.5 rounded bg-amber-50 px-1.5 py-px font-medium text-amber-800">venceu</span>}
           {f.aberta ? `fecha ${diaMes(f.dataFechamento)} · ainda aberta, pode mudar` : `fechou ${diaMes(f.dataFechamento)}`}
           {f.pagamento && f.pagamento.valor !== f.total && ` · fatura ${brl(f.total)}`}
         </span>
@@ -204,7 +243,7 @@ function OrcamentoPageConteudo() {
         ) : (
           <button
             onClick={() => setPagando({ tipo: "fatura", f })}
-            className={`rounded-full border px-2.5 py-0.5 text-xs hover:bg-slate-50 ${f.situacao === "ATRASADO" ? "border-red-300 text-red-700" : "border-slate-300 text-slate-900"}`}
+            className={`rounded-full border px-2.5 py-0.5 text-xs hover:bg-slate-50 ${f.situacao === "ATRASADO" ? "border-amber-300 text-amber-800" : "border-slate-300 text-slate-900"}`}
           >
             Pagar
           </button>
@@ -264,41 +303,50 @@ function OrcamentoPageConteudo() {
 
       {dados && (
         <div className="space-y-5">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <PrevistoComContexto
+              previsto={dados.saldoPrevistoFimMes}
+              fim={`${String(fimDoMes).padStart(2, "0")}/${mes.slice(5, 7)}`}
+              nomeMes={mesLongo(mes).split(" ")[0]}
+              pago={dados.despesasRealizado}
+              total={dados.despesasPrevisto}
+            />
             <Cartao>
               <p className="text-xs font-medium text-slate-500">Saldo nas contas correntes</p>
-              <p className="mt-1 text-2xl font-semibold text-slate-900">{brl(dados.saldoHoje)}</p>
+              <p className={`mt-1 text-2xl font-semibold tabular-nums ${dados.saldoHoje < 0 ? "text-amber-700" : "text-slate-900"}`}>{brl(dados.saldoHoje)}</p>
               <p className="mt-1 text-xs text-slate-500">hoje · {correntes.length} conta(s), sem poupança/investimento</p>
             </Cartao>
             <Cartao>
               <p className="text-xs font-medium text-slate-500">Receitas de {mesCurto(mes)}</p>
-              <p className="mt-1 text-2xl font-semibold text-slate-900">{brl(dados.receitasPrevisto)}</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">{brl(dados.receitasPrevisto)}</p>
               <p className="mt-1 text-xs text-slate-500">recebido {brl(dados.receitasRealizado)}</p>
             </Cartao>
             <Cartao>
               <p className="text-xs font-medium text-slate-500">Despesas + faturas</p>
-              <p className="mt-1 text-2xl font-semibold text-slate-900">{brl(dados.despesasPrevisto)}</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">{brl(dados.despesasPrevisto)}</p>
               <p className="mt-1 text-xs text-slate-500">pago {brl(dados.despesasRealizado)}</p>
-            </Cartao>
-            <Cartao>
-              <p className="text-xs font-medium text-slate-500">
-                Saldo previsto em {String(fimDoMes).padStart(2, "0")}/{mes.slice(5, 7)}
-              </p>
-              <p className={`mt-1 text-2xl font-semibold ${dados.saldoPrevistoFimMes != null && dados.saldoPrevistoFimMes < 0 ? "text-red-700" : "text-slate-900"}`}>
-                {dados.saldoPrevistoFimMes != null ? brl(dados.saldoPrevistoFimMes) : "—"}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">{dados.saldoPrevistoFimMes != null ? "se tudo pendente for pago" : "cadastre suas contas"}</p>
             </Cartao>
           </div>
 
+          {/* Um aviso só (âmbar) no lugar dos chips vermelhos: vencidas sem "Paguei" costumam ser esquecimento. */}
+          {dados.atrasados.quantidade > 0 && (
+            <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-100 font-bold text-amber-800">!</span>
+              <p className="min-w-0 text-slate-800">
+                <strong>
+                  {dados.atrasados.quantidade === 1 ? "1 conta venceu e não foi marcada como paga" : `${dados.atrasados.quantidade} contas venceram e não foram marcadas como pagas`}
+                </strong>
+                <span className="text-amber-800"> · {brl(dados.atrasados.total)}</span>
+                <span className="block text-xs text-slate-600">
+                  Se já pagou, toque em “Paguei”/“Pagar” na linha marcada “venceu” (as de meses anteriores ficam no mês em que venceram).
+                </span>
+              </p>
+            </div>
+          )}
+
           <div className="flex flex-wrap gap-2 text-xs">
-            {dados.atrasados.quantidade > 0 && (
-              <span className="rounded-full bg-red-50 px-3 py-1 text-red-700">
-                ⚠ {dados.atrasados.quantidade} atrasada(s) · {brl(dados.atrasados.total)}
-              </span>
-            )}
             {dados.proximos7Dias.quantidade > 0 && (
-              <span className="rounded-full bg-amber-50 px-3 py-1 text-amber-800">
+              <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-700">
                 ◷ vence em até 7 dias: {dados.proximos7Dias.quantidade} · {brl(dados.proximos7Dias.total)}
               </span>
             )}

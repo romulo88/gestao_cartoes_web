@@ -225,6 +225,8 @@ export function BarrasCategorias({
     <ul className="space-y-3" onPointerLeave={(e) => e.pointerType === "mouse" && setAberta(null)}>
       {categorias.map((c) => {
         const passou = c.limiteMensal != null && c.total > c.limiteMensal;
+        // Selo a partir de 80% do limite (antes de passar).
+        const perto = !passou && c.limiteMensal != null && c.limiteMensal > 0 && c.total >= c.limiteMensal * 0.8;
         const chave = c.categoria.id ?? "sem";
         const daCategoria = itens?.get(chave) ?? [];
         return (
@@ -237,18 +239,23 @@ export function BarrasCategorias({
             {aberta === chave && daCategoria.length > 0 && <HintCategoria itens={daCategoria} total={c.total} />}
             <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
               <span className="flex min-w-0 items-center gap-2 text-slate-700">
-                <Bolinha cor={c.categoria.cor} />
                 <span className="truncate">{c.categoria.nome}</span>
+                {perto && (
+                  <span className="shrink-0 rounded-md bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">
+                    {Math.round((c.total / (c.limiteMensal ?? 1)) * 100)}% do limite
+                  </span>
+                )}
               </span>
-              <span className="shrink-0 text-slate-900">
+              <span className="shrink-0 tabular-nums text-slate-900">
                 {brl(c.total)}
                 {c.limiteMensal != null && <span className="text-xs text-slate-400"> / {brl(c.limiteMensal)}</span>}
               </span>
             </div>
             <div className="relative h-2 rounded-full bg-slate-100">
+              {/* Cor da própria categoria (a mesma da rosca e da tela Categorias); acima do limite, vermelho. */}
               <div
-                className={`h-2 rounded-full ${passou ? "bg-[#e34948]" : "bg-[#2a78d6]"}`}
-                style={{ width: `${Math.min(100, (c.total / max) * 100)}%` }}
+                className="h-2 rounded-full"
+                style={{ width: `${Math.min(100, (c.total / max) * 100)}%`, backgroundColor: passou ? "#e34948" : c.categoria.cor || "#94a3b8" }}
               />
               {c.limiteMensal != null && (
                 <span className="absolute -top-1 h-4 w-0.5 rounded bg-slate-500" style={{ left: `${(c.limiteMensal / max) * 100}%` }} />

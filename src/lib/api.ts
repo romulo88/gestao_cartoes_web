@@ -669,10 +669,24 @@ export type ProximoMesPainel = {
   receitasPrevisto: number;
 };
 
+/** Destaque "Como está o mês" do painel (sempre o mês de hoje). Nulo sem contas cadastradas. */
+export type ResumoMesPainel = {
+  saldoHoje: number;
+  entra: number;
+  saiDespesas: number;
+  saiFaturas: number;
+  saldoPrevisto: number;
+  /** Despesas fixas + faturas do mês e quanto delas já foi pago. */
+  contasDoMes: number;
+  contasPagas: number;
+};
+
 export type PainelOrcamento = {
   mesAtual: string;
   despesasFixasAtual: Movimento[];
   proximo: ProximoMesPainel;
+  /** `?`: o front pode entrar no ar antes do backend (deploys separados). */
+  resumo?: ResumoMesPainel | null;
 };
 
 export const orcamentoDoPainel = () => chamar<PainelOrcamento>("/api/orcamento/painel");

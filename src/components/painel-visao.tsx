@@ -1,13 +1,146 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { agruparPorCategoria, BarrasCategorias, GraficoMeses, GraficoReceitasDespesas, RoscasPorCartao } from "@/components/graficos";
 import { Bolinha, Cartao, COR_DEBITO, COR_FATURA_PAGA, COR_RECEITA, COR_TRANSFERENCIA, Quadradinho } from "@/components/ui";
 import { CartaoCredito } from "@/components/cartao-credito";
 import { TIPOS_DIA_A_DIA } from "@/lib/api";
-import type { Atividade, Conta, Dashboard, FaturasDoMes, Movimento, ProximoMesPainel, ReceitasDespesasMes } from "@/lib/api";
-import { brl, diaMes, mesAtual, mesCurto, somarMeses } from "@/lib/format";
+import type { Atividade, Conta, Dashboard, FaturasDoMes, Movimento, ProximoMesPainel, ReceitasDespesasMes, ResumoMesPainel } from "@/lib/api";
+import { brl, diaMes, mesAtual, mesCurto, mesLongo, somarMeses } from "@/lib/format";
+
+/** Ícones de traço dos cards (SVG próprio, sem biblioteca). */
+const ICONES = {
+  fixas: <path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4" />,
+  proximo: <path d="M5 12h14M13 6l6 6-6 6" />,
+  fatura: (
+    <>
+      <rect x="2.5" y="5.5" width="19" height="13" rx="2" />
+      <path d="M2.5 10h19" />
+    </>
+  ),
+  parcelas: <path d="M4 6h16M4 12h16M4 18h10" />,
+};
+
+/** Quadradinho colorido com o ícone, no canto dos cards. */
+function IconeCard({ icone, tom }: { icone: keyof typeof ICONES; tom: string }) {
+  return (
+    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${tom}`}>
+      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        {ICONES[icone]}
+      </svg>
+    </span>
+  );
+}
+
+/** Cabeçalho comum dos cards pequenos: ícone + rótulo (+ "Ver →" quando é link). */
+function TopoCard({ icone, tom, children, link = false }: { icone: keyof typeof ICONES; tom: string; children: ReactNode; link?: boolean }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <IconeCard icone={icone} tom={tom} />
+      <p className="min-w-0 flex-1 text-xs font-medium text-slate-500">{children}</p>
+      {link && <span className="shrink-0 text-sm text-blue-600">Ver →</span>}
+    </div>
+  );
+}
+
+/**
+ * Destaque do topo do painel: como está o mês de hoje - saldo, o que ainda entra e sai até o
+ * fim do mês e com quanto ele termina (mesma conta do saldo previsto em Meu mês).
+ */
+function DestaqueMes({ mes, r, correntes, demais }: { mes: string; r: ResumoMesPainel; correntes: Conta[]; demais: Conta[] }) {
+  const fim = `${new Date(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0).getDate()}/${mes.slice(5, 7)}`;
+  const sai = r.saiDespesas + r.saiFaturas;
+  const pagoPct = r.contasDoMes > 0 ? Math.min(100, (r.contasPagas / r.contasDoMes) * 100) : 0;
+  const falta = r.saldoPrevisto < 0;
+  const nomeMes = mesLongo(mes).split(" ")[0];
+  const pilula = (c: Conta) => (
+    <Link
+      key={c.id}
+      href={`/extrato?conta=${c.id}`}
+      className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs text-slate-200 hover:bg-white/20"
+    >
+      <Bolinha cor={c.cor} /> {c.nome}
+      <span className={`font-medium tabular-nums ${c.saldo < 0 ? "text-amber-300" : "text-white"}`}>{brl(c.saldo)}</span>
+    </Link>
+  );
+  return (
+    <section className="rounded-3xl bg-slate-900 p-5 text-white sm:p-7">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-sm font-medium text-slate-300">Como está {nomeMes}</h2>
+        <Link href={`/orcamento?mes=${mes}`} className="text-xs text-blue-300 hover:text-blue-200">
+          Abrir Meu mês →
+        </Link>
+      </div>
+      <div className="mt-4 grid gap-5 sm:grid-cols-3">
+        <div>
+          <p className="text-xs text-slate-400">Saldo nas contas hoje</p>
+          <p className={`mt-1 text-3xl font-bold tracking-tight tabular-nums ${r.saldoHoje < 0 ? "text-amber-300" : ""}`}>{brl(r.saldoHoje)}</p>
+        </div>
+        <div>
+          <p className="text-xs text-slate-400">Ainda entra até {fim}</p>
+          <p className="mt-1 text-3xl font-bold tracking-tight tabular-nums text-emerald-300">+ {brl(r.entra)}</p>
+        </div>
+        <div>
+          <p className="text-xs text-slate-400">Ainda sai até {fim}</p>
+          <p className="mt-1 text-3xl font-bold tracking-tight tabular-nums text-orange-300">− {brl(sai)}</p>
+          {sai > 0 && (
+            <p className="mt-1 text-xs text-slate-400">
+              contas {brl(r.saiDespesas)} · faturas {brl(r.saiFaturas)}
+            </p>
+          )}
+        </div>
+      </div>
+      {correntes.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{correntes.map(pilula)}</div>}
+      <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl bg-slate-800 px-4 py-4 sm:px-5">
+        <div className="min-w-[200px] flex-1">
+          <div className="flex flex-wrap justify-between gap-x-4 text-xs text-slate-300">
+            <span>{falta ? "Falta para fechar o mês" : "Sobra prevista no fim do mês"}</span>
+            {r.contasDoMes > 0 && <span>{Math.round(pagoPct)}% das contas do mês já pagas</span>}
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-700">
+            <div className="h-full rounded-full bg-blue-400" style={{ width: `${pagoPct}%` }} />
+          </div>
+        </div>
+        <p className={`text-2xl font-bold tabular-nums ${falta ? "text-amber-300" : "text-white"}`}>{brl(Math.abs(r.saldoPrevisto))}</p>
+      </div>
+      {demais.length > 0 && (
+        <p className="mt-3 text-xs text-slate-400">
+          Fora da conta (poupança, investimento): <span className="font-medium text-slate-200 tabular-nums">{brl(demais.reduce((s, c) => s + c.saldo, 0))}</span>
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** Gráficos de análise, recolhidos por padrão (a escolha fica guardada no aparelho). */
+const CHAVE_ANALISES = "painel.analises";
+function Analises({ children }: { children: ReactNode }) {
+  // Só desenha no navegador (o painel espera a sessão), então dá para ler o storage direto.
+  const [aberto, setAberto] = useState(() => typeof window !== "undefined" && localStorage.getItem(CHAVE_ANALISES) === "1");
+  const alternar = () => {
+    setAberto((a) => {
+      localStorage.setItem(CHAVE_ANALISES, a ? "0" : "1");
+      return !a;
+    });
+  };
+  return (
+    <section className="space-y-6">
+      <button
+        onClick={alternar}
+        aria-expanded={aberto}
+        className="flex w-full items-center justify-between rounded-2xl border border-dashed border-slate-300 px-5 py-4 text-left text-sm hover:bg-white"
+      >
+        <span>
+          <span className="font-semibold text-slate-900">Análises</span>
+          <span className="ml-2 text-slate-500">faturas mês a mês, receitas x despesas, categorias por cartão</span>
+        </span>
+        <span className="shrink-0 text-blue-600">{aberto ? "Esconder ▲" : "Mostrar ▼"}</span>
+      </button>
+      {aberto && children}
+    </section>
+  );
+}
 
 /**
  * Tudo o que já vence no mês seguinte (despesas + faturas que vencem nele) contra as receitas
@@ -21,19 +154,16 @@ function CardProximoMes({ o }: { o: ProximoMesPainel }) {
   const folga = o.receitasPrevisto - devido;
   return (
     <Link href={`/orcamento?mes=${o.mes}`} className="block rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-slate-300 hover:bg-slate-50">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-slate-500">Já devo em {mesCurto(o.mes)}</p>
-          <p className="mt-1 text-2xl font-semibold text-slate-900">{brl(devido)}</p>
-          <p className="mt-1 text-xs text-slate-500">
-            despesas {brl(despesas)} · faturas {brl(faturas)}
-          </p>
-        </div>
-        <span className="shrink-0 text-sm text-blue-600">Ver →</span>
-      </div>
+      <TopoCard icone="proximo" tom="bg-amber-100 text-amber-800" link>
+        Já devo em {mesCurto(o.mes)}
+      </TopoCard>
+      <p className="mt-3 text-2xl font-semibold tabular-nums text-slate-900">{brl(devido)}</p>
+      <p className="mt-1 text-xs text-slate-500">
+        despesas {brl(despesas)} · faturas {brl(faturas)}
+      </p>
       <p className="mt-2 text-xs text-slate-500">
         Receitas previstas {brl(o.receitasPrevisto)} ·{" "}
-        <span className={folga < 0 ? "font-medium text-red-700" : "font-medium text-emerald-700"}>
+        <span className={folga < 0 ? "font-medium text-amber-700" : "font-medium text-emerald-700"}>
           {folga < 0 ? `faltam ${brl(-folga)}` : `sobram ${brl(folga)}`}
         </span>
       </p>
@@ -56,21 +186,17 @@ function CardDespesasMensais({ mes, itens }: { mes: string; itens: Movimento[] }
   const pendentes = itens.length - pagas.length;
   return (
     <Link href="/contas-fixas" className="block rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-slate-300 hover:bg-slate-50">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-slate-500">Despesas mensais de {mesCurto(mes)}
-            {proximo && <span className="ml-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700">{mesCurto(mesAtual())} tudo pago ✓</span>}
-          </p>
-          <p className="mt-1 text-2xl font-semibold text-slate-900">{itens.length ? brl(total) : "—"}</p>
-          <p className="mt-1 text-xs text-slate-500">
-            {itens.length === 0
-              ? "Nenhuma cadastrada. Cadastre em Contas fixas (aluguel, escola, luz...)."
-              : `${itens.length} conta(s) · pago ${brl(pago)}${pendentes ? ` · falta ${brl(total - pago)} (${pendentes})` : " · tudo pago"}`}
-            {atrasadas > 0 && <span className="ml-1.5 text-red-700">· ⚠ {atrasadas} atrasada(s)</span>}
-          </p>
-        </div>
-        <span className="shrink-0 text-sm text-blue-600">Ver →</span>
-      </div>
+      <TopoCard icone="fixas" tom="bg-indigo-100 text-indigo-800" link>
+        Despesas mensais de {mesCurto(mes)}
+        {proximo && <span className="ml-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700">{mesCurto(mesAtual())} tudo pago ✓</span>}
+      </TopoCard>
+      <p className="mt-3 text-2xl font-semibold tabular-nums text-slate-900">{itens.length ? brl(total) : "—"}</p>
+      <p className="mt-1 text-xs text-slate-500">
+        {itens.length === 0
+          ? "Nenhuma cadastrada. Cadastre em Contas fixas (aluguel, escola, luz...)."
+          : `${itens.length} conta(s) · pago ${brl(pago)}${pendentes ? ` · falta ${brl(total - pago)} (${pendentes})` : " · tudo pago"}`}
+        {atrasadas > 0 && <span className="ml-1.5 font-medium text-amber-700">· {atrasadas} vencida(s) sem marcar</span>}
+      </p>
       {itens.length > 0 && (
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
           <div className="h-full rounded-full bg-emerald-500" style={{ width: `${total > 0 ? Math.min(100, (pago / total) * 100) : 0}%` }} />
@@ -94,6 +220,7 @@ export function PainelVisao({
   despesasMensais,
   proximoMes,
   receitasDespesas,
+  resumo,
   somenteLeitura = false,
 }: {
   dados: Dashboard;
@@ -111,6 +238,8 @@ export function PainelVisao({
   despesasMensais?: { mes: string; itens: Movimento[] } | null;
   /** Orçamento do mês seguinte, para o card "Já devo em..." (undefined = não mostra, caso do link). */
   proximoMes?: ProximoMesPainel | null;
+  /** Destaque "Como está o mês" (undefined = não mostra, caso do link; null = sem contas). */
+  resumo?: { mes: string; r: ResumoMesPainel | null } | null;
   somenteLeitura?: boolean;
 }) {
   const itensPorCategoria = useMemo(() => (faturas ? agruparPorCategoria(faturas) : null), [faturas]);
@@ -119,70 +248,67 @@ export function PainelVisao({
   // Dia a dia (corrente + dinheiro) em destaque; poupança e investimento em "Demais contas".
   const correntes = contasAtivas.filter((c) => TIPOS_DIA_A_DIA.includes(c.tipo));
   const demais = contasAtivas.filter((c) => !TIPOS_DIA_A_DIA.includes(c.tipo));
-  const soma = (l: Conta[]) => l.reduce((s, c) => s + c.saldo, 0);
-  const pilula = (c: Conta) => (
-    <Link
-      key={c.id}
-      href={`/extrato?conta=${c.id}`}
-      className="flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-200"
-    >
-      <Bolinha cor={c.cor} /> {c.nome}
-      <span className={`font-medium ${c.saldo < 0 ? "text-red-700" : "text-slate-900"}`}>{brl(c.saldo)}</span>
-    </Link>
+
+  const graficoMeses = (
+    <Cartao>
+      <h2 className="mb-5 text-sm font-semibold text-slate-900">Faturas mês a mês</h2>
+      <GraficoMeses
+        serie={dados.serie}
+        cartoes={dados.cartoes.map((c) => c.cartao)}
+        mesSelecionado={dados.competencia}
+        mesAtual={atual ?? dados.competencia}
+        onEscolherMes={onEscolherMes}
+      />
+    </Cartao>
+  );
+  const outrosGraficos = (
+    <>
+      {receitasDespesas && receitasDespesas.length > 0 && (
+        <Cartao>
+          <h2 className="mb-5 text-sm font-semibold text-slate-900">Receitas x Despesas</h2>
+          <GraficoReceitasDespesas meses={receitasDespesas} mesAtual={mesAtual()} />
+        </Cartao>
+      )}
+      {/* Só aparece com gasto no mês (e só se os itens das faturas carregaram). */}
+      {faturas && faturas.faturas.some((f) => f.itens.length > 0) && (
+        <Cartao>
+          <h2 className="mb-5 text-sm font-semibold text-slate-900">Categorias por cartão</h2>
+          <RoscasPorCartao faturas={faturas} />
+        </Cartao>
+      )}
+    </>
   );
 
   return (
     <div className="space-y-6">
-      {/* Saldos das contas (só no painel do dono - o link compartilhado não recebe `contas`). */}
-      {contas && (
-        <Cartao>
-          {contasAtivas.length === 0 ? (
+      {/* Destaque do mês de hoje (só no painel do dono - o link compartilhado não recebe `resumo`). */}
+      {resumo !== undefined && contas !== undefined && (
+        resumo?.r ? (
+          <DestaqueMes mes={resumo.mes} r={resumo.r} correntes={correntes} demais={demais} />
+        ) : contas && contasAtivas.length === 0 ? (
+          <Cartao>
             <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
               <div>
                 <p className="text-xs font-medium text-slate-500">Saldo nas contas correntes hoje</p>
                 <p className="mt-1 text-2xl font-semibold text-slate-900">—</p>
               </div>
               <Link href="/contas" className="text-sm text-blue-600 hover:underline">
-                Cadastre suas contas para ver os saldos →
+                Cadastre suas contas para ver como está o mês →
               </Link>
             </div>
-          ) : (
-            <>
-              <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-                <div>
-                  <p className="text-xs font-medium text-slate-500">Saldo nas contas correntes hoje</p>
-                  <p className={`mt-1 text-2xl font-semibold ${soma(correntes) < 0 ? "text-red-700" : "text-slate-900"}`}>
-                    {correntes.length ? brl(soma(correntes)) : "—"}
-                  </p>
-                </div>
-                {correntes.length > 0 && <div className="flex flex-wrap gap-2">{correntes.map(pilula)}</div>}
-              </div>
-              {demais.length > 0 && (
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-slate-100 pt-3">
-                  <p className="text-sm text-slate-500">
-                    Demais contas: <strong className={soma(demais) < 0 ? "text-red-700" : "text-slate-900"}>{brl(soma(demais))}</strong>
-                  </p>
-                  <div className="flex flex-wrap gap-2">{demais.map(pilula)}</div>
-                </div>
-              )}
-            </>
-          )}
-        </Cartao>
+          </Cartao>
+        ) : null
       )}
 
-      {/* Despesas mensais (contas fixas) do mês e o que já se deve no mês seguinte; cada card é um link. */}
-      {(despesasMensais || proximoMes) && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {despesasMensais && <CardDespesasMensais mes={despesasMensais.mes} itens={despesasMensais.itens} />}
-          {proximoMes && <CardProximoMes o={proximoMes} />}
-        </div>
-      )}
-
-      {/* Números do mês */}
-      <div className="grid gap-4 sm:grid-cols-2">
+      {/* Cards pequenos: contas fixas, mês seguinte, faturas do mês e parcelas a vencer. */}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {despesasMensais && <CardDespesasMensais mes={despesasMensais.mes} itens={despesasMensais.itens} />}
+        {proximoMes && <CardProximoMes o={proximoMes} />}
         <Cartao>
-          <p className="text-xs font-medium text-slate-500">Faturas de {mesCurto(dados.competencia)}</p>
-          <p className="mt-1 text-2xl font-semibold text-slate-900">{brl(dados.totalMes)}</p>
+          <TopoCard icone="fatura" tom="bg-emerald-100 text-emerald-800">
+            Faturas de {mesCurto(dados.competencia)}
+          </TopoCard>
+          <p className="mt-3 text-2xl font-semibold tabular-nums text-slate-900">{brl(dados.totalMes)}</p>
           {variacao != null && (
             <p className="mt-1 text-xs text-slate-500">
               {variacao >= 0 ? "▲" : "▼"} {Math.abs(variacao).toFixed(0)}% vs. {mesCurto(dados.serie[5]?.competencia ?? dados.competencia)}
@@ -190,8 +316,10 @@ export function PainelVisao({
           )}
         </Cartao>
         <Cartao>
-          <p className="text-xs font-medium text-slate-500">Já comprometido a partir de {mesCurto(somarMeses(dados.competencia, 1))}</p>
-          <p className="mt-1 text-2xl font-semibold text-slate-900">{brl(dados.comprometidoFuturo)}</p>
+          <TopoCard icone="parcelas" tom="bg-slate-100 text-slate-700">
+            Já comprometido a partir de {mesCurto(somarMeses(dados.competencia, 1))}
+          </TopoCard>
+          <p className="mt-3 text-2xl font-semibold tabular-nums text-slate-900">{brl(dados.comprometidoFuturo)}</p>
           <p className="mt-1 text-xs text-slate-500">parcelas que ainda vão cair</p>
         </Cartao>
       </div>
@@ -224,9 +352,7 @@ export function PainelVisao({
         </div>
       )}
 
-      {recentes && <UltimosDias itens={recentes} />}
-
-      {/* Categoria primeiro: à esquerda no desktop, em cima no celular. */}
+      {/* Categoria à esquerda, últimos 7 dias à direita (no celular, um embaixo do outro). */}
       <div className="grid items-start gap-6 lg:grid-cols-5">
         <Cartao className="lg:col-span-2">
           <div className="mb-5 flex items-center justify-between">
@@ -239,31 +365,17 @@ export function PainelVisao({
           </div>
           <BarrasCategorias categorias={dados.categorias} itens={itensPorCategoria} />
         </Cartao>
-        <Cartao className="lg:col-span-3">
-          <h2 className="mb-5 text-sm font-semibold text-slate-900">Faturas mês a mês</h2>
-          <GraficoMeses
-            serie={dados.serie}
-            cartoes={dados.cartoes.map((c) => c.cartao)}
-            mesSelecionado={dados.competencia}
-            mesAtual={atual ?? dados.competencia}
-            onEscolherMes={onEscolherMes}
-          />
-        </Cartao>
+        {recentes ? <div className="lg:col-span-3">{<UltimosDias itens={recentes} />}</div> : <div className="lg:col-span-3">{graficoMeses}</div>}
       </div>
 
-      {receitasDespesas && receitasDespesas.length > 0 && (
-        <Cartao>
-          <h2 className="mb-5 text-sm font-semibold text-slate-900">Receitas x Despesas</h2>
-          <GraficoReceitasDespesas meses={receitasDespesas} mesAtual={mesAtual()} />
-        </Cartao>
-      )}
-
-      {/* Só aparece com gasto no mês (e só se os itens das faturas carregaram). */}
-      {faturas && faturas.faturas.some((f) => f.itens.length > 0) && (
-        <Cartao>
-          <h2 className="mb-5 text-sm font-semibold text-slate-900">Categorias por cartão</h2>
-          <RoscasPorCartao faturas={faturas} />
-        </Cartao>
+      {/* Painel do dono: gráficos recolhidos em "Análises". Link compartilhado: tudo aberto. */}
+      {recentes ? (
+        <Analises>
+          {graficoMeses}
+          {outrosGraficos}
+        </Analises>
+      ) : (
+        outrosGraficos
       )}
     </div>
   );
