@@ -13,6 +13,7 @@ import {
   maisUmAnoUsuario,
   reenviarConfirmacaoUsuario,
   UsuarioAdmin,
+  zerarDadosUsuario,
 } from "@/lib/api";
 import { dataBr } from "@/lib/format";
 import { useSessaoObrigatoria } from "@/lib/use-sessao";
@@ -44,6 +45,9 @@ const CHIP: Record<UsuarioAdmin["situacao"], { texto: string; classe: string }> 
   NAO_CONFIRMADO: { texto: "E-mail não confirmado", classe: "bg-slate-100 text-slate-600" },
 };
 
+const quantidades = (u: UsuarioAdmin) =>
+  `${u.cartoes} ${u.cartoes === 1 ? "cartão" : "cartões"}, ${u.lancamentos} ${u.lancamentos === 1 ? "lançamento" : "lançamentos"}`;
+
 const BOTAO_PEQUENO = "rounded-full border px-3 py-1 text-xs font-medium transition disabled:opacity-50";
 
 export default function AdminPage() {
@@ -56,6 +60,7 @@ export default function AdminPage() {
   const [ocupado, setOcupado] = useState<number | null>(null);
   const [editandoData, setEditandoData] = useState<UsuarioAdmin | null>(null);
   const [excluindo, setExcluindo] = useState<UsuarioAdmin | null>(null);
+  const [zerando, setZerando] = useState<UsuarioAdmin | null>(null);
 
   const carregar = useCallback(async () => {
     try {
@@ -245,6 +250,15 @@ export default function AdminPage() {
                   {!protegido && (
                     <button
                       disabled={ocupado === u.id}
+                      onClick={() => setZerando(u)}
+                      className={`${BOTAO_PEQUENO} border-red-200 text-red-600 hover:bg-red-50`}
+                    >
+                      Zerar dados
+                    </button>
+                  )}
+                  {!protegido && (
+                    <button
+                      disabled={ocupado === u.id}
                       onClick={() => setExcluindo(u)}
                       className={`${BOTAO_PEQUENO} border-red-200 text-red-600 hover:bg-red-50`}
                     >
@@ -275,16 +289,52 @@ export default function AdminPage() {
       )}
 
       {excluindo && (
-        <ModalExcluir
+        <ModalConfirmarEmail
+          titulo="Excluir conta"
+          botao="Excluir para sempre"
+          enviandoTexto="Excluindo..."
           usuario={excluindo}
           onFechar={() => setExcluindo(null)}
-          onExcluir={async (email) => {
+          onConfirmar={async (email) => {
             await excluirUsuario(excluindo.id, email);
             setAviso(`Conta de ${excluindo.nome} excluída.`);
             setExcluindo(null);
             await carregar();
           }}
-        />
+        >
+          <p className="text-sm text-slate-700">
+            Isto apaga a conta de <strong>{excluindo.nome}</strong> e <strong>tudo</strong> o que ela cadastrou ({quantidades(excluindo)},
+            contas, categorias). Não dá para desfazer.
+          </p>
+          <p className="mt-2 text-sm text-slate-500">
+            Se a ideia é só impedir o acesso, use Bloquear. Para recomeçar do zero na mesma conta, use Zerar dados.
+          </p>
+        </ModalConfirmarEmail>
+      )}
+
+      {zerando && (
+        <ModalConfirmarEmail
+          titulo="Zerar dados"
+          botao="Zerar dados"
+          enviandoTexto="Zerando..."
+          usuario={zerando}
+          onFechar={() => setZerando(null)}
+          onConfirmar={async (email) => {
+            await zerarDadosUsuario(zerando.id, email);
+            setErro(null);
+            setAviso(`Dados de ${zerando.nome} apagados. A conta e o prazo de acesso continuam.`);
+            setZerando(null);
+            await carregar();
+          }}
+        >
+          <p className="text-sm text-slate-700">
+            Isto apaga <strong>tudo</strong> o que <strong>{zerando.nome}</strong> cadastrou: {quantidades(zerando)}, bancos, contas fixas,
+            assinaturas, categorias criadas e o link compartilhado. Não dá para desfazer.
+          </p>
+          <p className="mt-2 text-sm text-slate-500">
+            Ficam a conta, a senha e o acesso ({textoAcesso(zerando)}). As categorias padrão são recriadas.
+          </p>
+        </ModalConfirmarEmail>
       )}
     </AppShell>
   );
@@ -337,39 +387,43 @@ function ModalData({
   );
 }
 
-function ModalExcluir({
+/** Ação sem volta: só libera o botão depois de digitar o e-mail da conta. */
+function ModalConfirmarEmail({
+  titulo,
+  botao,
+  enviandoTexto,
   usuario,
+  children,
   onFechar,
-  onExcluir,
+  onConfirmar,
 }: {
+  titulo: string;
+  botao: string;
+  enviandoTexto: string;
   usuario: UsuarioAdmin;
+  children: React.ReactNode;
   onFechar: () => void;
-  onExcluir: (email: string) => Promise<void>;
+  onConfirmar: (email: string) => Promise<void>;
 }) {
   const [email, setEmail] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const confere = email.trim().toLowerCase() === usuario.email.toLowerCase();
 
-  async function excluir() {
+  async function confirmar() {
     setEnviando(true);
     setErro(null);
     try {
-      await onExcluir(email.trim());
+      await onConfirmar(email.trim());
     } catch (e) {
-      setErro(e instanceof Error ? e.message : "Não foi possível excluir.");
+      setErro(e instanceof Error ? e.message : "Não foi possível concluir.");
       setEnviando(false);
     }
   }
 
   return (
-    <Modal titulo="Excluir conta" aberto onFechar={onFechar}>
-      <p className="text-sm text-slate-700">
-        Isto apaga a conta de <strong>{usuario.nome}</strong> e <strong>tudo</strong> o que ela cadastrou ({usuario.cartoes}{" "}
-        {usuario.cartoes === 1 ? "cartão" : "cartões"}, {usuario.lancamentos} lançamentos, contas, categorias). Não dá para
-        desfazer.
-      </p>
-      <p className="mt-2 text-sm text-slate-500">Se a ideia é só impedir o acesso, use Bloquear.</p>
+    <Modal titulo={titulo} aberto onFechar={onFechar}>
+      {children}
       <div className="mt-4">
         <Campo label={`Digite o e-mail da conta (${usuario.email}) para confirmar`}>
           <Input type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -382,8 +436,8 @@ function ModalExcluir({
         <Button variant="secondary" onClick={onFechar}>
           Cancelar
         </Button>
-        <Button variant="danger" disabled={!confere || enviando} onClick={excluir}>
-          {enviando ? "Excluindo..." : "Excluir para sempre"}
+        <Button variant="danger" disabled={!confere || enviando} onClick={confirmar}>
+          {enviando ? enviandoTexto : botao}
         </Button>
       </div>
     </Modal>

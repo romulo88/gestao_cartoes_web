@@ -393,6 +393,9 @@ export const confirmarEmailUsuario = (id: number) =>
 export const reenviarConfirmacaoUsuario = (id: number) =>
   chamar<void>(`/api/admin/usuarios/${id}/reenviar-confirmacao`, { method: "POST" });
 export const desbloquearUsuario = (id: number) => chamar<void>(`/api/admin/usuarios/${id}/desbloquear`, { method: "POST" });
+/** Apaga tudo o que a pessoa cadastrou; a conta, a senha e o prazo ficam. */
+export const zerarDadosUsuario = (id: number, email: string) =>
+  chamar<void>(`/api/admin/usuarios/${id}/zerar-dados`, { method: "POST", body: json({ email }) });
 export const excluirUsuario = (id: number, email: string) =>
   chamar<void>(`/api/admin/usuarios/${id}/excluir`, { method: "POST", body: json({ email }) });
 
