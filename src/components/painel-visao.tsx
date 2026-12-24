@@ -136,7 +136,7 @@ function Analises({ children }: { children: ReactNode }) {
         className="flex w-full items-center justify-between rounded-2xl border border-dashed border-slate-300 px-5 py-4 text-left text-sm hover:bg-white"
       >
         <span>
-          <span className="font-semibold text-slate-900">Análises</span>
+          <span className="font-semibold text-slate-900">Gráficos</span>
           <span className="ml-2 text-slate-500">faturas mês a mês, receitas x despesas, categorias por cartão</span>
         </span>
         <span className="shrink-0 text-blue-600">{aberto ? "Esconder ▲" : "Mostrar ▼"}</span>
@@ -372,7 +372,7 @@ export function PainelVisao({
         {recentes ? <div className="lg:col-span-3">{<UltimosDias itens={recentes} />}</div> : <div className="lg:col-span-3">{graficoMeses}</div>}
       </div>
 
-      {/* Painel do dono: gráficos recolhidos em "Análises". Link compartilhado: tudo aberto. */}
+      {/* Painel do dono: gráficos recolhidos em "Gráficos". Link compartilhado: tudo aberto. */}
       {recentes ? (
         <Analises>
           {graficoMeses}
