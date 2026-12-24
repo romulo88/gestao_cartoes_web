@@ -105,9 +105,13 @@ function DestaqueMes({ mes, r, correntes, demais }: { mes: string; r: ResumoMesP
         <p className={`text-2xl font-bold tabular-nums ${falta ? "text-amber-300" : "text-white"}`}>{brl(Math.abs(r.saldoPrevisto))}</p>
       </div>
       {demais.length > 0 && (
-        <p className="mt-3 text-xs text-slate-400">
-          Fora da conta (poupança, investimento): <span className="font-medium text-slate-200 tabular-nums">{brl(demais.reduce((s, c) => s + c.saldo, 0))}</span>
-        </p>
+        <Link href="/contas" className="group mt-3 inline-flex flex-wrap items-center gap-x-2 py-1 text-xs text-slate-400 hover:text-slate-200">
+          <span>
+            Fora da conta (poupança, investimento):{" "}
+            <span className="font-medium text-slate-200 tabular-nums">{brl(demais.reduce((s, c) => s + c.saldo, 0))}</span>
+          </span>
+          <span className="text-blue-300 group-hover:text-blue-200">Ver em Bancos →</span>
+        </Link>
       )}
     </section>
   );
