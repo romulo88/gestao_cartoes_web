@@ -85,6 +85,7 @@ function LancamentosConteudo() {
   const [erro, setErro] = useState<string | null>(null);
   const [form, setForm] = useState<{ aberto: boolean; compra: Compra | null }>({ aberto: false, compra: null });
   const [debito, setDebito] = useState<Movimento | null>(null);
+  const [novoDebito, setNovoDebito] = useState(false);
 
   // Busca só depois de parar de digitar.
   useEffect(() => {
@@ -218,7 +219,18 @@ function LancamentosConteudo() {
 
   return (
     <AppShell sessao={sessao}>
-      <Titulo acoes={<Button onClick={() => setForm({ aberto: true, compra: null })}>+ Nova compra</Button>}>Gastos</Titulo>
+      <Titulo
+        acoes={
+          <>
+            <Button onClick={() => setForm({ aberto: true, compra: null })}>+ Cartão</Button>
+            <Button variant="secondary" onClick={() => setNovoDebito(true)}>
+              + Débito/Pix
+            </Button>
+          </>
+        }
+      >
+        Gastos
+      </Titulo>
 
       {/* Filtros numa linha só, acima da lista */}
       <div className="mb-4 grid gap-2 sm:grid-cols-[1fr_180px_180px_auto]">
@@ -364,6 +376,24 @@ function LancamentosConteudo() {
         }}
         onCategoriaCriada={recarregar}
       />
+
+      {novoDebito && (
+        <FormMovimento
+          key={`novo-${contas.length}`}
+          tipo="DESPESA"
+          modo="debito"
+          movimento={null}
+          contas={contas}
+          categorias={categorias}
+          mesSugerido={mesAtual()}
+          onFechar={() => setNovoDebito(false)}
+          onSalvo={() => {
+            setNovoDebito(false);
+            carregar();
+          }}
+          onCategoriaCriada={recarregar}
+        />
+      )}
 
       {debito && (
         <FormMovimento
