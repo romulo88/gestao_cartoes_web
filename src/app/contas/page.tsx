@@ -1,12 +1,12 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import Link from "next/link";
 import { AppShell, Titulo } from "@/components/app-shell";
+import { ListaContas } from "@/components/lista-contas";
 import { ModalTransferir, NOME_TIPO_CONTA } from "@/components/orcamento";
-import { Bolinha, Button, Campo, Cartao, EscolhaCor, Erro, Input, InputValor, Modal, proximaCor, Select } from "@/components/ui";
+import { Button, Campo, Cartao, EscolhaCor, Erro, Input, InputValor, Modal, proximaCor, Select } from "@/components/ui";
 import { atualizarConta, Conta, ContaRequest, criarConta, excluirConta, listarContas, TipoConta } from "@/lib/api";
-import { brl, dataBr, hojeIso, lerValor, valorParaInput } from "@/lib/format";
+import { brl, hojeIso, lerValor, valorParaInput } from "@/lib/format";
 import { useSessaoObrigatoria } from "@/lib/use-sessao";
 
 type Form = {
@@ -161,34 +161,7 @@ export default function ContasPage() {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {contas?.map((c) => (
-          <Cartao key={c.id} className={`h-full ${c.ativa ? "" : "opacity-60"}`}>
-            <div className="flex items-center justify-between gap-2">
-              <span className="flex min-w-0 items-center gap-2 font-medium text-slate-900">
-                <Bolinha cor={c.cor} className="h-3 w-3" /> <span className="truncate">{c.nome}</span>
-              </span>
-              <span className="flex shrink-0 gap-1">
-                {c.padrao && <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs text-blue-700">Padrão</span>}
-                {!c.ativa && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500">Inativa</span>}
-              </span>
-            </div>
-            <p className="mt-1 text-xs text-slate-500">{[NOME_TIPO_CONTA[c.tipo], c.titular].filter(Boolean).join(" · ")}</p>
-            <p className={`mt-3 text-xl font-semibold ${c.saldo < 0 ? "text-red-700" : "text-slate-900"}`}>{brl(c.saldo)}</p>
-            <p className="text-xs text-slate-400">
-              desde {dataBr(c.dataSaldoInicial)} (inicial {brl(c.saldoInicial)})
-            </p>
-            <div className="mt-3 flex gap-2">
-              <Link href={`/extrato?conta=${c.id}`} className="rounded-full border border-slate-300 px-3 py-1 text-xs text-slate-900 hover:bg-slate-50">
-                Extrato
-              </Link>
-              <button onClick={() => abrir(c)} className="rounded-full px-3 py-1 text-xs text-slate-600 hover:bg-slate-100">
-                Editar
-              </button>
-            </div>
-          </Cartao>
-        ))}
-      </div>
+      {contas && contas.length > 0 && <ListaContas contas={contas} onEditar={abrir} />}
 
       <Modal titulo={editando === "nova" ? "Nova conta" : "Editar conta"} aberto={!!form} onFechar={fechar}>
         {form && (
