@@ -166,42 +166,56 @@ export function agruparPorCategoria(f: FaturasDoMes): ItensPorCategoria {
 
 const MAX_NO_HINT = 8;
 
-/** Hint com os gastos da categoria na fatura (só mostra se houver itens). */
+/** Hint com os gastos da categoria na fatura (só mostra se houver itens). Os que passam de
+ * MAX_NO_HINT abrem ali mesmo no "+ N": a tela Gastos filtra pela data da compra, não pela
+ * fatura, então mostraria outra lista (sem as parcelas de compras antigas) e outro total. */
 function HintCategoria({ itens, total }: { itens: ItemComCartao[]; total: number }) {
-  const visiveis = itens.slice(0, MAX_NO_HINT);
+  const [todos, setTodos] = useState(false);
+  const visiveis = todos ? itens : itens.slice(0, MAX_NO_HINT);
   const resto = itens.slice(MAX_NO_HINT);
   const variosCartoes = new Set(itens.map((i) => i.cartao.id)).size > 1;
   return (
-    <div className="absolute inset-x-0 top-full z-20 mt-1 rounded-lg bg-slate-900 px-3 py-2 text-xs text-white shadow-lg">
-      <ul className="space-y-1">
-        {visiveis.map((i) => (
-          <li key={`${i.compraId}-${i.numeroParcela}`} className="flex items-baseline justify-between gap-3">
-            <span className="flex min-w-0 items-baseline gap-1.5">
-              <span className="shrink-0 text-slate-400">{diaMes(i.dataCompra)}</span>
-              {variosCartoes && <Bolinha cor={i.cartao.cor} className="h-2 w-2 self-center" />}
-              <span className="truncate">{i.descricao}</span>
-              {i.qtdParcelas > 1 && (
-                <span className="shrink-0 text-slate-400">
-                  {i.numeroParcela}/{i.qtdParcelas}
-                </span>
-              )}
-            </span>
-            <span className="shrink-0">{brl(i.valor)}</span>
-          </li>
-        ))}
-      </ul>
-      {resto.length > 0 && (
-        <p className="mt-1 flex justify-between gap-3 text-slate-400">
-          <span>+ {resto.length} outro(s)</span>
-          <span>{brl(resto.reduce((s, i) => s + i.valor, 0))}</span>
+    // O espaço de cima é padding (não margem): o mouse chega ao hint sem "sair" da categoria.
+    <div className="absolute inset-x-0 top-full z-20 pt-1 text-xs text-white">
+      <div className="rounded-lg bg-slate-900 px-3 py-2 shadow-lg">
+        <ul className={`space-y-1 ${todos ? "max-h-72 overflow-y-auto overscroll-contain pr-2" : ""}`}>
+          {visiveis.map((i) => (
+            <li key={`${i.compraId}-${i.numeroParcela}`} className="flex items-baseline justify-between gap-3">
+              <span className="flex min-w-0 items-baseline gap-1.5">
+                <span className="shrink-0 text-slate-400">{diaMes(i.dataCompra)}</span>
+                {variosCartoes && <Bolinha cor={i.cartao.cor} className="h-2 w-2 self-center" />}
+                <span className="truncate">{i.descricao}</span>
+                {i.qtdParcelas > 1 && (
+                  <span className="shrink-0 text-slate-400">
+                    {i.numeroParcela}/{i.qtdParcelas}
+                  </span>
+                )}
+              </span>
+              <span className="shrink-0">{brl(i.valor)}</span>
+            </li>
+          ))}
+        </ul>
+        {resto.length > 0 && (
+          <button
+            type="button"
+            aria-expanded={todos}
+            onClick={(e) => {
+              e.stopPropagation(); // o clique na categoria fecharia o hint
+              setTodos((t) => !t);
+            }}
+            className="mt-1 flex w-full justify-between gap-3 py-1 text-blue-300 hover:text-blue-200"
+          >
+            <span>{todos ? "Mostrar menos ▲" : `+ ${resto.length} ${resto.length === 1 ? "outro" : "outros"} · ver todos ▼`}</span>
+            {!todos && <span>{brl(resto.reduce((s, i) => s + i.valor, 0))}</span>}
+          </button>
+        )}
+        <p className="mt-1.5 flex justify-between gap-3 border-t border-slate-700 pt-1.5 font-semibold">
+          <span>
+            {itens.length} lançamento(s)
+          </span>
+          <span>{brl(total)}</span>
         </p>
-      )}
-      <p className="mt-1.5 flex justify-between gap-3 border-t border-slate-700 pt-1.5 font-semibold">
-        <span>
-          {itens.length} lançamento(s)
-        </span>
-        <span>{brl(total)}</span>
-      </p>
+      </div>
     </div>
   );
 }

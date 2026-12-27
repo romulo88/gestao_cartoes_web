@@ -363,7 +363,7 @@ export function PainelVisao({
       <div className="grid items-start gap-6 lg:grid-cols-5">
         <Cartao className="lg:col-span-2">
           <div className="mb-5 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900">Por categoria</h2>
+            <h2 className="text-sm font-semibold text-slate-900">Para onde foi</h2>
             {!somenteLeitura && (
               <Link href="/categorias" className="text-xs text-blue-600 hover:underline">
                 limites
