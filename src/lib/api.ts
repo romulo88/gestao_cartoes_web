@@ -757,7 +757,8 @@ export const painelPublicoFaturas = (token: string, mes: string) =>
 /** Mês da fatura em aberto hoje (onde Painel e Faturas abrem). */
 export const faturaAtual = () => chamar<{ mes: string }>("/api/faturas/atual");
 
-export const faturasDoMes = (mes: string) => chamar<FaturasDoMes>(`/api/faturas${query({ mes })}`);
+/** Sem mês (null), a fatura em aberto hoje. */
+export const faturasDoMes = (mes: string | null) => chamar<FaturasDoMes>(`/api/faturas${query({ mes })}`);
 /** Item de "Últimos dias" no painel. `valor` sempre positivo; `sentido` diz se entrou ou saiu. */
 export type Atividade = {
   tipo: "COMPRA" | "RECEITA" | "DESPESA" | "FATURA" | "TRANSFERENCIA";
@@ -771,7 +772,8 @@ export type Atividade = {
 };
 export const atividadesRecentes = (dias = 7) => chamar<Atividade[]>(`/api/dashboard/recentes${query({ dias })}`);
 
-export const dashboard = (mes: string) => chamar<Dashboard>(`/api/dashboard${query({ mes })}`);
+/** Sem mês (null), a fatura em aberto hoje; a resposta diz qual é em `competencia`. */
+export const dashboard = (mes: string | null) => chamar<Dashboard>(`/api/dashboard${query({ mes })}`);
 
 /** Lista de Lançamentos: compra no cartão, débito/Pix (despesa avulsa) ou transferência. */
 export type TipoLancamento = "CARTAO" | "DEBITO" | "TRANSFERENCIA";

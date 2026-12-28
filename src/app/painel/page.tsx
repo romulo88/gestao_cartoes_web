@@ -14,7 +14,6 @@ import {
   Conta,
   dashboard,
   Dashboard,
-  faturaAtual,
   faturasDoMes,
   FaturasDoMes,
   listarContas,
@@ -33,10 +32,12 @@ import { useSessaoObrigatoria } from "@/lib/use-sessao";
 export default function PainelPage() {
   const sessao = useSessaoObrigatoria();
   const { cartoes, categorias, carregado, recarregar } = useDadosBase(!!sessao);
-  // Abre na fatura em aberto hoje (vem do backend, que conhece o fechamento de cada cartão).
+  // Abre na fatura em aberto hoje: sem mês escolhido, o backend (que conhece o fechamento de
+  // cada cartão) decide e devolve qual é. Assim não há uma chamada a mais só para descobrir o mês.
   const [atual, setAtual] = useState<string | null>(null);
+  const [escolhido, setMes] = useState<string | null>(null);
+  const mes = escolhido ?? atual;
   const [receitasDespesasMeses, setReceitasDespesas] = useState<ReceitasDespesasMes[] | null>(null);
-  const [mes, setMes] = useState<string | null>(null);
   const [dados, setDados] = useState<Dashboard | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [formAberto, setFormAberto] = useState(false);
@@ -51,30 +52,20 @@ export default function PainelPage() {
   const [movimento, setMovimento] = useState<{ tipo: TipoMovimento; modo?: "debito" } | null>(null);
   const [transferindo, setTransferindo] = useState(false);
 
-  useEffect(() => {
-    if (!sessao) return;
-    faturaAtual()
-      .then((r) => {
-        setAtual(r.mes);
-        setMes((m) => m ?? r.mes);
-      })
-      .catch((e) => setErro(e.message));
-  }, [sessao]);
-
   // Só o que depende do mês escolhido: trocar de mês recarrega estes dois e nada mais.
   const carregarMes = useCallback(() => {
-    if (!mes) return;
-    dashboard(mes)
+    dashboard(escolhido)
       .then((d) => {
+        if (escolhido === null) setAtual(d.competencia);
         setDados(d);
         setErro(null);
       })
       .catch((e) => setErro(e.message));
     // Itens das faturas: hint das categorias e roscas por cartão. Se falhar, o painel segue sem eles.
-    faturasDoMes(mes)
+    faturasDoMes(escolhido)
       .then(setFaturas)
       .catch(() => setFaturas(null));
-  }, [mes]);
+  }, [escolhido]);
 
   // Não dependem do mês escolhido: carregam ao abrir e depois de lançar algo.
   const carregarGeral = useCallback(() => {
@@ -124,12 +115,12 @@ export default function PainelPage() {
     if (sessao) carregarGeral();
   }, [sessao, carregarGeral]);
 
-  if (!sessao || !mes) return null;
+  if (!sessao) return null;
 
   return (
     <AppShell sessao={sessao}>
       <Titulo
-        acoes={<SeletorMes mes={mes} atual={atual} onChange={setMes} />}
+        acoes={mes && <SeletorMes mes={mes} atual={atual} onChange={setMes} />}
       >
         Painel
       </Titulo>
@@ -159,6 +150,17 @@ export default function PainelPage() {
             </Link>
           </p>
         </Cartao>
+      )}
+
+      {/* A tela aparece na hora; os números entram quando chegam. */}
+      {!dados && !erro && (
+        <div className="space-y-6" role="status" aria-label="Carregando o painel">
+          <div className="h-64 animate-pulse rounded-2xl bg-slate-200" />
+          <div className="grid gap-6 sm:grid-cols-2">
+            <div className="h-36 animate-pulse rounded-2xl bg-slate-100" />
+            <div className="h-36 animate-pulse rounded-2xl bg-slate-100" />
+          </div>
+        </div>
       )}
 
       {dados && (
