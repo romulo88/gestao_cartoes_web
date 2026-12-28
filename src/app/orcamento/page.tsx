@@ -313,9 +313,8 @@ function OrcamentoPageConteudo() {
               total={dados.despesasPrevisto}
             />
             <Cartao>
-              <p className="text-xs font-medium text-slate-500">{correntes.some((c) => c.tipo === "DINHEIRO") ? "Saldo em contas correntes e carteira" : "Saldo nas contas correntes"}</p>
+              <p className="text-xs font-medium text-slate-500">{correntes.some((c) => c.tipo === "DINHEIRO") ? "Saldo em contas correntes e carteira hoje" : "Saldo nas contas correntes hoje"}</p>
               <p className={`mt-1 text-2xl font-semibold tabular-nums ${dados.saldoHoje < 0 ? "text-amber-700" : "text-slate-900"}`}>{brl(dados.saldoHoje)}</p>
-              <p className="mt-1 text-xs text-slate-500">hoje · {correntes.length} conta(s), sem poupança/investimento</p>
             </Cartao>
             <Cartao>
               <p className="text-xs font-medium text-slate-500">Receitas de {mesCurto(mes)}</p>
