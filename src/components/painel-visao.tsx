@@ -56,7 +56,7 @@ function DestaqueMes({ mes, r, correntes, demais }: { mes: string; r: ResumoMesP
   const falta = r.saldoPrevisto < 0;
   const nomeMes = mesLongo(mes).split(" ")[0];
   // Dinheiro na carteira é do dia a dia: já está no saldo; aqui só mostra a divisão.
-  const carteira = correntes.filter((c) => c.tipo === "DINHEIRO" && c.saldo !== 0);
+  const carteira = correntes.filter((c) => c.tipo === "DINHEIRO");
   const emDinheiro = carteira.reduce((s, c) => s + c.saldo, 0);
   const pilula = (c: Conta) => (
     <Link
@@ -262,8 +262,8 @@ export function PainelVisao({
   const variacao = dados.totalMesAnterior > 0 ? ((dados.totalMes - dados.totalMesAnterior) / dados.totalMesAnterior) * 100 : null;
   const contasAtivas = (contas ?? []).filter((c) => c.ativa);
   // Dia a dia (corrente + dinheiro) em destaque; poupança e investimento em "Demais contas".
-  // Carteira sem uso não aparece: todo mundo tem uma e "R$ 0,00" só ocuparia espaço.
-  const correntes = ordenarContas(contasAtivas.filter((c) => TIPOS_DIA_A_DIA.includes(c.tipo) && !carteiraSemUso(c)));
+  // A carteira aparece mesmo zerada: lembra que dinheiro vivo também é para ser controlado.
+  const correntes = ordenarContas(contasAtivas.filter((c) => TIPOS_DIA_A_DIA.includes(c.tipo)));
   const demais = contasAtivas.filter((c) => !TIPOS_DIA_A_DIA.includes(c.tipo));
 
   const graficoMeses = (
@@ -306,11 +306,11 @@ export function PainelVisao({
           <Cartao>
             <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
               <div>
-                <p className="text-xs font-medium text-slate-500">Saldo nas contas correntes hoje</p>
-                <p className="mt-1 text-2xl font-semibold text-slate-900">—</p>
+                <p className="text-xs font-medium text-slate-500">{correntes.length > 0 ? "Saldo na carteira hoje" : "Saldo nas contas correntes hoje"}</p>
+                <p className="mt-1 text-2xl font-semibold text-slate-900">{correntes.length > 0 ? brl(0) : "—"}</p>
               </div>
               <Link href="/contas" className="text-sm text-blue-600 hover:underline">
-                Cadastre suas contas para ver como está o mês →
+                Cadastre suas contas e o dinheiro da carteira para ver como está o mês →
               </Link>
             </div>
           </Cartao>

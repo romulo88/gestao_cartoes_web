@@ -519,6 +519,9 @@ export type TipoConta = "CORRENTE" | "POUPANCA" | "DINHEIRO" | "INVESTIMENTO";
 export const TIPOS_DIA_A_DIA: readonly TipoConta[] = ["CORRENTE", "DINHEIRO"];
 /** Carteira que ninguém usou ainda (toda conta nova nasce com uma, zerada). Mesma regra do backend. */
 export const carteiraSemUso = (c: Conta) => c.tipo === "DINHEIRO" && c.saldoInicial === 0 && c.saldo === 0;
+/** Única carteira ativa: não pode ser excluída, desativada nem mudar de tipo (o backend também recusa). */
+export const unicaCarteira = (c: Conta, contas: Conta[]) =>
+  c.tipo === "DINHEIRO" && c.ativa && !contas.some((x) => x.id !== c.id && x.tipo === "DINHEIRO" && x.ativa);
 export type Conta = {
   id: number;
   nome: string;

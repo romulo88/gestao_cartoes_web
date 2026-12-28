@@ -5,7 +5,7 @@ import { AppShell, Titulo } from "@/components/app-shell";
 import { ListaContas } from "@/components/lista-contas";
 import { ModalTransferir, NOME_TIPO_CONTA } from "@/components/orcamento";
 import { Button, Campo, Cartao, EscolhaCor, Erro, Input, InputValor, Modal, proximaCor, Select } from "@/components/ui";
-import { atualizarConta, carteiraSemUso, Conta, ContaRequest, criarConta, excluirConta, listarContas, TipoConta } from "@/lib/api";
+import { atualizarConta, carteiraSemUso, Conta, ContaRequest, criarConta, excluirConta, listarContas, TipoConta, unicaCarteira } from "@/lib/api";
 import { brl, hojeIso, lerValor, valorParaInput } from "@/lib/format";
 import { useSessaoObrigatoria } from "@/lib/use-sessao";
 
@@ -119,6 +119,7 @@ export default function ContasPage() {
   }
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => (f ? { ...f, [k]: v } : f));
+  const fixa = !!editando && editando !== "nova" && unicaCarteira(editando, contas ?? []);
   const total = (contas ?? []).reduce((s, c) => s + c.saldo, 0);
 
   return (
@@ -171,7 +172,7 @@ export default function ContasPage() {
             </Campo>
             <div className="grid gap-3 sm:grid-cols-2">
               <Campo label="Tipo">
-                <Select value={form.tipo} onChange={(e) => set("tipo", e.target.value as TipoConta)}>
+                <Select value={form.tipo} disabled={fixa} onChange={(e) => set("tipo", e.target.value as TipoConta)}>
                   {(Object.keys(NOME_TIPO_CONTA) as TipoConta[]).map((t) => (
                     <option key={t} value={t}>
                       {NOME_TIPO_CONTA[t]}
@@ -199,7 +200,8 @@ export default function ContasPage() {
               <input type="checkbox" checked={form.padrao} onChange={(e) => set("padrao", e.target.checked)} className="h-4 w-4 accent-slate-900" />
               Conta padrão (já vem escolhida nos pagamentos e no Pix/débito)
             </label>
-            {editando !== "nova" && (
+            {fixa && <p className="text-xs text-slate-500">A Carteira controla o seu dinheiro em espécie, por isso não pode ser excluída nem desativada.</p>}
+            {editando !== "nova" && !fixa && (
               <label className="flex items-center gap-2 text-sm text-slate-700">
                 <input type="checkbox" checked={form.ativa} onChange={(e) => set("ativa", e.target.checked)} className="h-4 w-4 accent-slate-900" />
                 Conta ativa (inativa some das escolhas, mas o histórico fica)
@@ -207,7 +209,7 @@ export default function ContasPage() {
             )}
             <Erro mensagem={erro} />
             <div className="flex items-center justify-between gap-2 pt-1">
-              {editando !== "nova" ? (
+              {editando !== "nova" && !fixa ? (
                 <Button type="button" variant="danger" onClick={excluir}>
                   Excluir
                 </Button>
