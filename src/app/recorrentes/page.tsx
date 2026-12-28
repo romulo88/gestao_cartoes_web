@@ -2,7 +2,8 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { AppShell, Titulo } from "@/components/app-shell";
-import { Bolinha, Button, Campo, Cartao, Erro, Input, InputValor, Modal, Select } from "@/components/ui";
+import { ListaAssinaturas } from "@/components/lista-assinaturas";
+import { Button, Campo, Cartao, Erro, Input, InputValor, Modal, Select } from "@/components/ui";
 import {
   atualizarRecorrencia,
   Cartao as CartaoT,
@@ -15,17 +16,11 @@ import {
   RecorrenciaRequest,
   sugerirCategoria,
 } from "@/lib/api";
-import { brl, dataBr, hojeIso, lerValor, mesCurto, valorParaInput } from "@/lib/format";
+import { brl, hojeIso, lerValor, valorParaInput } from "@/lib/format";
 import { SeletorCategoria } from "@/components/seletor-categoria";
 import { CheckFixa } from "@/components/form-compra";
 import { useDadosBase } from "@/lib/use-dados-base";
 import { useSessaoObrigatoria } from "@/lib/use-sessao";
-
-/** "R$ 39,90/mês", "R$ 480,00/ano em 12x" */
-function descreverValor(r: Pick<Recorrencia, "valor" | "periodicidade" | "qtdParcelas">) {
-  const sufixo = r.periodicidade === "ANUAL" ? "/ano" : "/mês";
-  return `${brl(r.valor)}${sufixo}${r.qtdParcelas > 1 ? ` em ${r.qtdParcelas}x` : ""}`;
-}
 
 export default function RecorrentesPage() {
   const sessao = useSessaoObrigatoria();
@@ -71,48 +66,7 @@ export default function RecorrentesPage() {
         </Cartao>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {itens?.map((r) => {
-          const parada = !r.ativa || r.encerrada;
-          return (
-            <button key={r.id} onClick={() => setEditando(r)} className={`text-left ${parada ? "opacity-60" : ""}`}>
-              <Cartao className="h-full transition hover:border-slate-300">
-                <div className="flex items-start justify-between gap-2">
-                  <span className="min-w-0 truncate font-medium text-slate-900">{r.descricao}</span>
-                  {!r.ativa ? (
-                    <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500">Pausada</span>
-                  ) : r.encerrada ? (
-                    <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500">Encerrada</span>
-                  ) : (
-                    <span className="shrink-0 rounded-full bg-blue-50 px-2 py-0.5 text-xs text-blue-700">
-                      {r.periodicidade === "ANUAL" ? "Anual" : "Mensal"}
-                    </span>
-                  )}
-                </div>
-                <p className="mt-1 text-lg font-semibold text-slate-900">{descreverValor(r)}</p>
-                <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-                  <span className="flex items-center gap-1.5">
-                    <Bolinha cor={r.cartao.cor} /> {r.cartao.nome}
-                  </span>
-                  {r.categoria && (
-                    <span className="flex items-center gap-1.5">
-                      <Bolinha cor={r.categoria.cor} /> {r.categoria.nome}
-                    </span>
-                  )}
-                  {r.fixa && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">Fixa</span>}
-                </p>
-                {!parada && (
-                  <p className="mt-3 text-xs text-slate-500">
-                    Próxima cobrança <strong className="text-slate-700">{dataBr(r.proximaCobranca)}</strong> · fatura de{" "}
-                    {mesCurto(r.proximaFatura)}
-                    {r.dataFim && <> · até {dataBr(r.dataFim)}</>}
-                  </p>
-                )}
-              </Cartao>
-            </button>
-          );
-        })}
-      </div>
+      {itens && itens.length > 0 && <ListaAssinaturas itens={itens} onEditar={setEditando} />}
 
       {editando && (
         <FormRecorrencia
