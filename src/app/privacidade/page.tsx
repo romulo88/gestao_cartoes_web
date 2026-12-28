@@ -6,7 +6,7 @@ import { NOME_PRODUTO } from "@/lib/marca";
 export const metadata: Metadata = { title: `Política de privacidade · ${NOME_PRODUTO}` };
 
 /** Data da versão em vigor - trocar sempre que o texto mudar. */
-const ATUALIZADA_EM = "14 de dezembro de 2026";
+const ATUALIZADA_EM = "28 de dezembro de 2026";
 /** Mesmo WhatsApp da tela de renovação (app.whatsapp no backend). */
 const WHATSAPP = "5579998685492";
 
@@ -105,7 +105,7 @@ export default function PrivacidadePage() {
             <p>
               Você pode pedir a qualquer momento: confirmação de que tratamos os seus dados, acesso a eles, correção, cópia
               (portabilidade), exclusão da conta e de tudo o que foi lançado, e informações sobre com quem eles são
-              compartilhados. A senha você mesmo troca na tela da sua conta (clicando no seu nome, no topo).
+              compartilhados. A senha você mesmo troca na tela da sua conta (na engrenagem, no topo).
             </p>
             <p className="mt-2">
               Para os demais pedidos, fale com a Romtech pelo{" "}

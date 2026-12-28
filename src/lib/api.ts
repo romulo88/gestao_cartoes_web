@@ -719,44 +719,6 @@ export const atualizarContaFixa = (id: number, r: ContaFixaRequest) =>
   chamar<ContaFixa>(`/api/contas-fixas/${id}`, { method: "PUT", body: json(r) });
 export const excluirContaFixa = (id: number) => chamar<void>(`/api/contas-fixas/${id}`, { method: "DELETE" });
 
-// ---------- Compartilhamento do painel (link somente leitura) ----------
-
-export type Compartilhamento = { id: number; nome: string; criadoEm: string; ultimoAcesso: string | null };
-/** `token` só vem na criação - depois disso não dá para recuperar o link. */
-export type CompartilhamentoCriado = { compartilhamento: Compartilhamento; token: string };
-
-export const listarCompartilhamentos = () => chamar<Compartilhamento[]>("/api/compartilhamentos");
-export const criarCompartilhamento = (nome: string) =>
-  chamar<CompartilhamentoCriado>("/api/compartilhamentos", { method: "POST", body: json({ nome }) });
-export const revogarCompartilhamento = (id: number) => chamar<void>(`/api/compartilhamentos/${id}`, { method: "DELETE" });
-
-/** Link que o dono manda. O token vai depois do # (nunca chega a servidor nenhum na URL). */
-export const linkCompartilhamento = (token: string) => `${window.location.origin}${BASE_PATH}/ver#${token}`;
-
-/** Chamadas da página pública: sem sessão, token no header. Não mexe na sessão de quem
- * estiver logado no mesmo navegador. */
-async function chamarPublico<T>(caminho: string, token: string): Promise<T> {
-  const res = await fetch(`${API_URL}${caminho}`, { headers: { "X-Painel-Token": token } });
-  if (!res.ok) {
-    let msg = `Erro ${res.status}`;
-    try {
-      const corpo = (await res.json()) as ErrorResponse;
-      if (corpo.message) msg = corpo.message;
-    } catch {
-      /* corpo vazio */
-    }
-    throw new ApiError(res.status, msg);
-  }
-  return (await res.json()) as T;
-}
-
-export const painelPublicoInfo = (token: string) =>
-  chamarPublico<{ dono: string; mesAtual: string }>("/api/publico/painel/info", token);
-export const painelPublicoDashboard = (token: string, mes: string) =>
-  chamarPublico<Dashboard>(`/api/publico/painel/dashboard${query({ mes })}`, token);
-export const painelPublicoFaturas = (token: string, mes: string) =>
-  chamarPublico<FaturasDoMes>(`/api/publico/painel/faturas${query({ mes })}`, token);
-
 /** Mês da fatura em aberto hoje (onde Painel e Faturas abrem). */
 export const faturaAtual = () => chamar<{ mes: string }>("/api/faturas/atual");
 

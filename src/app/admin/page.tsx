@@ -329,7 +329,7 @@ export default function AdminPage() {
         >
           <p className="text-sm text-slate-700">
             Isto apaga <strong>tudo</strong> o que <strong>{zerando.nome}</strong> cadastrou: {quantidades(zerando)}, bancos, contas fixas,
-            assinaturas, categorias criadas e o link compartilhado. Não dá para desfazer.
+            assinaturas e categorias criadas. Não dá para desfazer.
           </p>
           <p className="mt-2 text-sm text-slate-500">
             Ficam a conta, a senha e o acesso ({textoAcesso(zerando)}). As categorias padrão são recriadas.

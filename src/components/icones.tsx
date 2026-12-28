@@ -1,4 +1,4 @@
-/** Marca do produto (carteira): login, topo e link compartilhado. Antes era um cartão - o
+/** Marca do produto (carteira): login e topo. Antes era um cartão - o
  * sistema passou a cobrir contas e orçamento, não só cartões (21/11/2026). */
 export function IconeMarca({ className }: { className?: string }) {
   return (

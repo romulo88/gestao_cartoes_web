@@ -222,10 +222,7 @@ function CardDespesasMensais({ mes, itens }: { mes: string; itens: Movimento[] }
   );
 }
 
-/**
- * Conteúdo do painel (números, cartões, gráfico, categorias). Usado pelo painel do dono e
- * pela visualização por link (`somenteLeitura`: sem links para telas que pedem login).
- */
+/** Conteúdo do painel (números, cartões, gráfico, categorias). */
 export function PainelVisao({
   dados,
   atual,
@@ -237,26 +234,24 @@ export function PainelVisao({
   proximoMes,
   receitasDespesas,
   resumo,
-  somenteLeitura = false,
 }: {
   dados: Dashboard;
   atual: string | null;
-  /** Gráfico "Receitas x Despesas" (undefined = não mostra, caso do link compartilhado). */
+  /** Gráfico "Receitas x Despesas" (vazio = não mostra). */
   receitasDespesas?: ReceitasDespesasMes[] | null;
   onEscolherMes: (mes: string) => void;
   /** Itens das faturas do mês: hint das categorias e roscas por cartão (null = sem esses extras). */
   faturas: FaturasDoMes | null;
-  /** Saldos no topo (undefined = não mostra a seção, caso do link compartilhado). */
+  /** Saldos no topo (undefined = não mostra a seção). */
   contas?: Conta[] | null;
-  /** "Últimos 7 dias" (undefined = não mostra a seção, caso do link compartilhado). */
+  /** "Últimos 7 dias" (vazio = não mostra a seção). */
   recentes?: Atividade[] | null;
-  /** Meses das contas fixas de despesa no mês corrente (undefined = não mostra, caso do link). */
+  /** Meses das contas fixas de despesa no mês corrente (vazio = não mostra). */
   despesasMensais?: { mes: string; itens: Movimento[] } | null;
-  /** Orçamento do mês seguinte, para o card "Já devo em..." (undefined = não mostra, caso do link). */
+  /** Orçamento do mês seguinte, para o card "Já devo em..." (vazio = não mostra). */
   proximoMes?: ProximoMesPainel | null;
-  /** Destaque "Como está o mês" (undefined = não mostra, caso do link; null = sem contas). */
+  /** Destaque "Como está o mês" (vazio = não mostra; `r` null = sem contas). */
   resumo?: { mes: string; r: ResumoMesPainel | null } | null;
-  somenteLeitura?: boolean;
 }) {
   const itensPorCategoria = useMemo(() => (faturas ? agruparPorCategoria(faturas) : null), [faturas]);
   const variacao = dados.totalMesAnterior > 0 ? ((dados.totalMes - dados.totalMesAnterior) / dados.totalMesAnterior) * 100 : null;
@@ -298,7 +293,7 @@ export function PainelVisao({
 
   return (
     <div className="space-y-6">
-      {/* Destaque do mês de hoje (só no painel do dono - o link compartilhado não recebe `resumo`). */}
+      {/* Destaque do mês de hoje. */}
       {resumo !== undefined && contas !== undefined && (
         resumo?.r ? (
           <DestaqueMes mes={resumo.mes} r={resumo.r} correntes={correntes} demais={demais} />
@@ -344,8 +339,8 @@ export function PainelVisao({
       {/* Um cartão por cartão */}
       {dados.cartoes.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {dados.cartoes.map((c) => {
-            const conteudo = (
+          {dados.cartoes.map((c) => (
+            <Link key={c.cartao.id} href={`/faturas?mes=${dados.competencia}`} className="block">
               <CartaoCredito
                 nome={c.cartao.nome}
                 cor={c.cartao.cor}
@@ -355,17 +350,10 @@ export function PainelVisao({
                 emAberto={c.emAberto}
                 dataFechamento={c.dataFechamento}
                 dataVencimento={c.dataVencimento}
-                clicavel={!somenteLeitura}
+                clicavel
               />
-            );
-            return somenteLeitura ? (
-              <div key={c.cartao.id}>{conteudo}</div>
-            ) : (
-              <Link key={c.cartao.id} href={`/faturas?mes=${dados.competencia}`} className="block">
-                {conteudo}
-              </Link>
-            );
-          })}
+            </Link>
+          ))}
         </div>
       )}
 
@@ -374,18 +362,16 @@ export function PainelVisao({
         <Cartao className="lg:col-span-2">
           <div className="mb-5 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-900">Para onde foi</h2>
-            {!somenteLeitura && (
-              <Link href="/categorias" className="text-xs text-blue-600 hover:underline">
-                limites
-              </Link>
-            )}
+            <Link href="/categorias" className="text-xs text-blue-600 hover:underline">
+              limites
+            </Link>
           </div>
           <BarrasCategorias categorias={dados.categorias} itens={itensPorCategoria} />
         </Cartao>
         {recentes ? <div className="lg:col-span-3">{<UltimosDias itens={recentes} />}</div> : <div className="lg:col-span-3">{graficoMeses}</div>}
       </div>
 
-      {/* Painel do dono: gráficos recolhidos em "Gráficos". Link compartilhado: tudo aberto. */}
+      {/* Gráficos recolhidos em "Gráficos"; sem os últimos dias, ficam abertos. */}
       {recentes ? (
         <Analises>
           {graficoMeses}
