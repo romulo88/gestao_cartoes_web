@@ -175,6 +175,7 @@ export default function ContasPage() {
                   {(Object.keys(NOME_TIPO_CONTA) as TipoConta[]).map((t) => (
                     <option key={t} value={t}>
                       {NOME_TIPO_CONTA[t]}
+                      {t === "DINHEIRO" && " (dinheiro em espécie)"}
                     </option>
                   ))}
                 </Select>
