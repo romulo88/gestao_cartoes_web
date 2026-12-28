@@ -5,6 +5,7 @@ import Link from "next/link";
 import { agruparPorCategoria, BarrasCategorias, GraficoMeses, GraficoReceitasDespesas, RoscasPorCartao } from "@/components/graficos";
 import { Bolinha, Cartao, COR_DEBITO, COR_FATURA_PAGA, COR_RECEITA, COR_TRANSFERENCIA, Quadradinho } from "@/components/ui";
 import { CartaoCredito } from "@/components/cartao-credito";
+import { ordenarContas } from "@/components/lista-contas";
 import { TIPOS_DIA_A_DIA } from "@/lib/api";
 import type { Atividade, Conta, Dashboard, FaturasDoMes, Movimento, ProximoMesPainel, ReceitasDespesasMes, ResumoMesPainel } from "@/lib/api";
 import { brl, diaMes, mesAtual, mesCurto, mesLongo, somarMeses } from "@/lib/format";
@@ -54,6 +55,9 @@ function DestaqueMes({ mes, r, correntes, demais }: { mes: string; r: ResumoMesP
   const pagoPct = r.contasDoMes > 0 ? Math.min(100, (r.contasPagas / r.contasDoMes) * 100) : 0;
   const falta = r.saldoPrevisto < 0;
   const nomeMes = mesLongo(mes).split(" ")[0];
+  // Dinheiro na carteira é do dia a dia: já está no saldo; aqui só mostra a divisão.
+  const carteira = correntes.filter((c) => c.tipo === "DINHEIRO");
+  const emDinheiro = carteira.reduce((s, c) => s + c.saldo, 0);
   const pilula = (c: Conta) => (
     <Link
       key={c.id}
@@ -74,8 +78,13 @@ function DestaqueMes({ mes, r, correntes, demais }: { mes: string; r: ResumoMesP
       </div>
       <div className="mt-4 grid gap-5 sm:grid-cols-3">
         <div>
-          <p className="text-xs text-slate-400">Saldo nas contas hoje</p>
+          <p className="text-xs text-slate-400">{carteira.length > 0 ? "Saldo em contas e dinheiro hoje" : "Saldo nas contas hoje"}</p>
           <p className={`mt-1 text-3xl font-bold tracking-tight tabular-nums ${r.saldoHoje < 0 ? "text-amber-300" : ""}`}>{brl(r.saldoHoje)}</p>
+          {carteira.length > 0 && (
+            <p className="mt-1 text-xs text-slate-400">
+              contas {brl(r.saldoHoje - emDinheiro)} · dinheiro {brl(emDinheiro)}
+            </p>
+          )}
         </div>
         <div>
           <p className="text-xs text-slate-400">Ainda entra até {fim}</p>
@@ -253,7 +262,7 @@ export function PainelVisao({
   const variacao = dados.totalMesAnterior > 0 ? ((dados.totalMes - dados.totalMesAnterior) / dados.totalMesAnterior) * 100 : null;
   const contasAtivas = (contas ?? []).filter((c) => c.ativa);
   // Dia a dia (corrente + dinheiro) em destaque; poupança e investimento em "Demais contas".
-  const correntes = contasAtivas.filter((c) => TIPOS_DIA_A_DIA.includes(c.tipo));
+  const correntes = ordenarContas(contasAtivas.filter((c) => TIPOS_DIA_A_DIA.includes(c.tipo)));
   const demais = contasAtivas.filter((c) => !TIPOS_DIA_A_DIA.includes(c.tipo));
 
   const graficoMeses = (

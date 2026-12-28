@@ -7,7 +7,7 @@ import { brl } from "@/lib/format";
 const ORDEM_TIPO: Record<TipoConta, number> = { CORRENTE: 0, DINHEIRO: 1, INVESTIMENTO: 2, POUPANCA: 3 };
 
 /** Padrão, demais correntes, dinheiro, investimentos, poupanças; inativas no fim. Empate: nome. */
-function ordenarContas(contas: Conta[]): Conta[] {
+export function ordenarContas(contas: Conta[]): Conta[] {
   return [...contas].sort(
     (a, b) =>
       Number(b.ativa) - Number(a.ativa) ||
