@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { IconeMarca, IconeSair } from "@/components/icones";
+import { IconeConfig, IconeMarca, IconeSair } from "@/components/icones";
 import { NOME_PRODUTO } from "@/lib/marca";
 import { sairDoAparelho, verificarAcesso } from "@/lib/api";
 import { dataBr } from "@/lib/format";
@@ -75,7 +75,7 @@ function IconeBarra({ chave }: { chave: string }) {
  * Celular (< 640px): barra fixa embaixo, ao alcance do polegar, no lugar do menu do topo que
  * cortava na lateral. "Mais" abre uma folha com as outras telas, Minha conta e Sair.
  */
-function BarraCelular({ itens, pathname, nome, onSair }: { itens: { href: string; label: string }[]; pathname: string; nome: string; onSair: () => void }) {
+function BarraCelular({ itens, pathname, onSair }: { itens: { href: string; label: string }[]; pathname: string; onSair: () => void }) {
   const [aberto, setAberto] = useState(false);
   // Fecha a folha ao trocar de tela (ajuste durante o render, sem efeito).
   const [rota, setRota] = useState(pathname);
@@ -108,8 +108,8 @@ function BarraCelular({ itens, pathname, nome, onSair }: { itens: { href: string
               ))}
             </div>
             <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-sm">
-              <Link href="/conta" className="min-w-0 truncate text-slate-700">
-                Minha conta · <span className="text-slate-500">{nome}</span>
+              <Link href="/conta" className="flex items-center gap-1.5 text-slate-700">
+                <IconeConfig className="h-4 w-4" /> Minha conta
               </Link>
               <button onClick={onSair} className="flex shrink-0 items-center gap-1 text-slate-700">
                 <IconeSair className="h-4 w-4" /> Sair
@@ -180,8 +180,9 @@ export function AppShell({ sessao, children }: { sessao: Sessao; children: React
           </div>
           <div className="absolute right-4 top-3 flex items-center gap-3 text-sm sm:static">
             <PrazoAcesso className="hidden lg:inline-flex" />
-            <Link href="/conta" className="max-w-[160px] truncate text-slate-300 hover:text-white" title={sessao.email}>
-              {sessao.nome}
+            {/* Sem nome nem e-mail: a tela mostra valores e não deve dizer de quem são. */}
+            <Link href="/conta" className="-m-2 p-2 text-slate-300 hover:text-white" title="Minha conta" aria-label="Minha conta">
+              <IconeConfig className="h-[18px] w-[18px]" />
             </Link>
             <button onClick={sair} className="flex items-center gap-1 text-slate-300 hover:text-white">
               <IconeSair className="h-4 w-4" />
@@ -195,7 +196,7 @@ export function AppShell({ sessao, children }: { sessao: Sessao; children: React
       </header>
       {/* No celular, folga embaixo para a barra fixa não cobrir o fim da página. */}
       <main className="mx-auto max-w-6xl px-4 pt-8 pb-28 sm:px-6 sm:pb-8">{children}</main>
-      <BarraCelular itens={itens} pathname={pathname} nome={sessao.nome} onSair={sair} />
+      <BarraCelular itens={itens} pathname={pathname} onSair={sair} />
     </div>
   );
 }
