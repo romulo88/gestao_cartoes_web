@@ -78,11 +78,11 @@ function DestaqueMes({ mes, r, correntes, demais }: { mes: string; r: ResumoMesP
       </div>
       <div className="mt-4 grid gap-5 sm:grid-cols-3">
         <div>
-          <p className="text-xs text-slate-400">{carteira.length > 0 ? "Saldo em contas e dinheiro hoje" : "Saldo nas contas hoje"}</p>
+          <p className="text-xs text-slate-400">{carteira.length > 0 ? "Saldo em contas correntes e dinheiro hoje" : "Saldo nas contas correntes hoje"}</p>
           <p className={`mt-1 text-3xl font-bold tracking-tight tabular-nums ${r.saldoHoje < 0 ? "text-amber-300" : ""}`}>{brl(r.saldoHoje)}</p>
           {carteira.length > 0 && (
             <p className="mt-1 text-xs text-slate-400">
-              contas {brl(r.saldoHoje - emDinheiro)} · dinheiro {brl(emDinheiro)}
+              contas correntes {brl(r.saldoHoje - emDinheiro)} · dinheiro {brl(emDinheiro)}
             </p>
           )}
         </div>
