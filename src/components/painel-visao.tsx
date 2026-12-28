@@ -6,7 +6,7 @@ import { agruparPorCategoria, BarrasCategorias, GraficoMeses, GraficoReceitasDes
 import { Bolinha, Cartao, COR_DEBITO, COR_FATURA_PAGA, COR_RECEITA, COR_TRANSFERENCIA, Quadradinho } from "@/components/ui";
 import { CartaoCredito } from "@/components/cartao-credito";
 import { ordenarContas } from "@/components/lista-contas";
-import { TIPOS_DIA_A_DIA } from "@/lib/api";
+import { carteiraSemUso, TIPOS_DIA_A_DIA } from "@/lib/api";
 import type { Atividade, Conta, Dashboard, FaturasDoMes, Movimento, ProximoMesPainel, ReceitasDespesasMes, ResumoMesPainel } from "@/lib/api";
 import { brl, diaMes, mesAtual, mesCurto, mesLongo, somarMeses } from "@/lib/format";
 
@@ -56,7 +56,7 @@ function DestaqueMes({ mes, r, correntes, demais }: { mes: string; r: ResumoMesP
   const falta = r.saldoPrevisto < 0;
   const nomeMes = mesLongo(mes).split(" ")[0];
   // Dinheiro na carteira é do dia a dia: já está no saldo; aqui só mostra a divisão.
-  const carteira = correntes.filter((c) => c.tipo === "DINHEIRO");
+  const carteira = correntes.filter((c) => c.tipo === "DINHEIRO" && c.saldo !== 0);
   const emDinheiro = carteira.reduce((s, c) => s + c.saldo, 0);
   const pilula = (c: Conta) => (
     <Link
@@ -262,7 +262,8 @@ export function PainelVisao({
   const variacao = dados.totalMesAnterior > 0 ? ((dados.totalMes - dados.totalMesAnterior) / dados.totalMesAnterior) * 100 : null;
   const contasAtivas = (contas ?? []).filter((c) => c.ativa);
   // Dia a dia (corrente + dinheiro) em destaque; poupança e investimento em "Demais contas".
-  const correntes = ordenarContas(contasAtivas.filter((c) => TIPOS_DIA_A_DIA.includes(c.tipo)));
+  // Carteira sem uso não aparece: todo mundo tem uma e "R$ 0,00" só ocuparia espaço.
+  const correntes = ordenarContas(contasAtivas.filter((c) => TIPOS_DIA_A_DIA.includes(c.tipo) && !carteiraSemUso(c)));
   const demais = contasAtivas.filter((c) => !TIPOS_DIA_A_DIA.includes(c.tipo));
 
   const graficoMeses = (
@@ -301,7 +302,7 @@ export function PainelVisao({
       {resumo !== undefined && contas !== undefined && (
         resumo?.r ? (
           <DestaqueMes mes={resumo.mes} r={resumo.r} correntes={correntes} demais={demais} />
-        ) : contas && contasAtivas.length === 0 ? (
+        ) : contas && contasAtivas.every(carteiraSemUso) ? (
           <Cartao>
             <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
               <div>

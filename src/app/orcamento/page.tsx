@@ -16,6 +16,7 @@ import {
   orcamentoDoMes,
   pagarFatura,
   pagarMovimento,
+  carteiraSemUso,
   TIPOS_DIA_A_DIA,
   TipoMovimento,
 } from "@/lib/api";
@@ -160,7 +161,7 @@ function OrcamentoPageConteudo() {
 
   const contas = dados?.contas ?? [];
   // O saldo do orçamento é só das contas do dia a dia; poupança e investimento ficam de fora.
-  const correntes = contas.filter((c) => c.ativa && TIPOS_DIA_A_DIA.includes(c.tipo));
+  const correntes = contas.filter((c) => c.ativa && TIPOS_DIA_A_DIA.includes(c.tipo) && !carteiraSemUso(c));
   const fimDoMes = new Date(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0).getDate();
   const despesasFixas = (dados?.despesas ?? []).filter((d) => d.recorrenteId != null);
 
@@ -290,7 +291,7 @@ function OrcamentoPageConteudo() {
       </Titulo>
       <Erro mensagem={erro} />
 
-      {dados && contas.length === 0 && (
+      {dados && contas.every(carteiraSemUso) && (
         <Cartao className="mb-6 border-blue-200 bg-blue-50">
           <p className="text-sm text-slate-700">
             Comece cadastrando suas contas (banco, poupança, carteira) com o saldo de hoje - é a partir dele que o saldo é calculado.{" "}
@@ -312,7 +313,7 @@ function OrcamentoPageConteudo() {
               total={dados.despesasPrevisto}
             />
             <Cartao>
-              <p className="text-xs font-medium text-slate-500">{correntes.some((c) => c.tipo === "DINHEIRO") ? "Saldo em contas correntes e carteira" : "Saldo nas contas correntes"}</p>
+              <p className="text-xs font-medium text-slate-500">{correntes.some((c) => c.tipo === "DINHEIRO" && c.saldo !== 0) ? "Saldo em contas correntes e carteira" : "Saldo nas contas correntes"}</p>
               <p className={`mt-1 text-2xl font-semibold tabular-nums ${dados.saldoHoje < 0 ? "text-amber-700" : "text-slate-900"}`}>{brl(dados.saldoHoje)}</p>
               <p className="mt-1 text-xs text-slate-500">hoje · {correntes.length} conta(s), sem poupança/investimento</p>
             </Cartao>

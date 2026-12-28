@@ -517,6 +517,8 @@ export const excluirRecorrencia = (id: number) => chamar<void>(`/api/recorrencia
 export type TipoConta = "CORRENTE" | "POUPANCA" | "DINHEIRO" | "INVESTIMENTO";
 /** Contas do dia a dia (o resto - poupança e investimento - fica em "Demais contas" no painel). */
 export const TIPOS_DIA_A_DIA: readonly TipoConta[] = ["CORRENTE", "DINHEIRO"];
+/** Carteira que ninguém usou ainda (toda conta nova nasce com uma, zerada). Mesma regra do backend. */
+export const carteiraSemUso = (c: Conta) => c.tipo === "DINHEIRO" && c.saldoInicial === 0 && c.saldo === 0;
 export type Conta = {
   id: number;
   nome: string;

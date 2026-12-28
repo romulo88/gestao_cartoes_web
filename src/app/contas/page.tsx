@@ -5,7 +5,7 @@ import { AppShell, Titulo } from "@/components/app-shell";
 import { ListaContas } from "@/components/lista-contas";
 import { ModalTransferir, NOME_TIPO_CONTA } from "@/components/orcamento";
 import { Button, Campo, Cartao, EscolhaCor, Erro, Input, InputValor, Modal, proximaCor, Select } from "@/components/ui";
-import { atualizarConta, Conta, ContaRequest, criarConta, excluirConta, listarContas, TipoConta } from "@/lib/api";
+import { atualizarConta, carteiraSemUso, Conta, ContaRequest, criarConta, excluirConta, listarContas, TipoConta } from "@/lib/api";
 import { brl, hojeIso, lerValor, valorParaInput } from "@/lib/format";
 import { useSessaoObrigatoria } from "@/lib/use-sessao";
 
@@ -54,7 +54,7 @@ export default function ContasPage() {
             titular: "",
             saldoInicial: "",
             dataSaldoInicial: hojeIso(),
-            padrao: (contas ?? []).length === 0,
+            padrao: (contas ?? []).every((x) => carteiraSemUso(x) && !x.padrao),
             cor: proximaCor((contas ?? []).map((x) => x.cor)),
             ativa: true,
           }
@@ -139,11 +139,11 @@ export default function ContasPage() {
       </Titulo>
       {!editando && <Erro mensagem={erro} />}
 
-      {contas && contas.length === 0 && (
-        <Cartao>
+      {contas && contas.every(carteiraSemUso) && (
+        <Cartao className="mb-4">
           <p className="text-sm text-slate-600">
-            Cadastre cada conta (banco, poupança, dinheiro na carteira) com o <strong>saldo de hoje</strong>. A partir daí o saldo é
-            calculado com o que você paga, recebe e transfere. Se divergir do banco, use <strong>Ajustar saldo</strong> no extrato.
+            Cadastre cada conta (banco, poupança) com o <strong>saldo de hoje</strong> e informe em Editar quanto você tem na{" "}
+            <strong>Carteira</strong>. A partir daí o saldo é calculado com o que você paga, recebe e transfere. Se divergir do banco, use <strong>Ajustar saldo</strong> no extrato.
           </p>
         </Cartao>
       )}
