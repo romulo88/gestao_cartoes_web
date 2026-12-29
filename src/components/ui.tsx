@@ -119,6 +119,7 @@ export function Modal({
   onFechar,
   children,
   largo,
+  icone,
   aoLadoDoTitulo,
 }: {
   titulo: string;
@@ -126,6 +127,8 @@ export function Modal({
   onFechar: () => void;
   children: ReactNode;
   largo?: boolean;
+  /** Antes do título: o mesmo ícone do botão que abre o formulário. */
+  icone?: ReactNode;
   /** Selo/aviso ao lado do título (quebra para baixo no celular). */
   aoLadoDoTitulo?: ReactNode;
 }) {
@@ -138,7 +141,10 @@ export function Modal({
       >
         <div className="mb-4 flex items-start justify-between gap-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <h2 className="text-base font-semibold text-slate-900">{titulo}</h2>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
+              {icone}
+              {titulo}
+            </h2>
             {aoLadoDoTitulo}
           </div>
           <button type="button" onClick={onFechar} className="text-slate-400 hover:text-slate-600" aria-label="Fechar">

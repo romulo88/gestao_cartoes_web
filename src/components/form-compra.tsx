@@ -16,6 +16,7 @@ import {
 } from "@/lib/api";
 import { brl, diaMes, hojeIso, lerValor, mesCurto, somarMeses, valorParaInput } from "@/lib/format";
 import { Button, Campo, Erro, Input, InputValor, Modal, Select } from "@/components/ui";
+import { IconeAcao } from "@/components/rotulo-acao";
 import { SeletorCategoria } from "@/components/seletor-categoria";
 
 /** Modal de lançar/editar compra. Mostra, antes de salvar, em qual fatura cai a 1ª parcela
@@ -158,7 +159,7 @@ export function FormCompra({
   }
 
   return (
-    <Modal titulo={compra ? "Editar compra" : "Nova compra"} aberto={aberto} onFechar={onFechar}>
+    <Modal titulo={compra ? "Editar compra" : "Nova compra"} icone={<IconeAcao acao="cartao" />} aberto={aberto} onFechar={onFechar}>
       {ativos.length === 0 ? (
         <p className="text-sm text-slate-600">Cadastre um cartão primeiro, na tela Cartões.</p>
       ) : (

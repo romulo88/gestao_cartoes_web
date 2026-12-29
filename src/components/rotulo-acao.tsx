@@ -22,22 +22,29 @@ const CORES: Record<Acao, string> = {
   transferir: "text-blue-600",
 };
 
+/** Só o ícone: título do formulário que o botão abre. */
+export function IconeAcao({ acao }: { acao: Acao }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={`h-[18px] w-[18px] shrink-0 ${CORES[acao]}`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      {ICONES[acao]}
+    </svg>
+  );
+}
+
 /** Ícone + texto dos botões de lançar (Painel, Gastos, Meu mês, Bancos). */
 export function RotuloAcao({ acao, children }: { acao: Acao; children: ReactNode }) {
   return (
     <span className="flex items-center justify-center gap-2 whitespace-nowrap">
-      <svg
-        viewBox="0 0 24 24"
-        className={`h-[18px] w-[18px] shrink-0 ${CORES[acao]}`}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden
-      >
-        {ICONES[acao]}
-      </svg>
+      <IconeAcao acao={acao} />
       {children}
     </span>
   );

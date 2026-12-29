@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { IconeAcao } from "@/components/rotulo-acao";
 import { SeletorCategoria } from "@/components/seletor-categoria";
 import { Button, Campo, Erro, Input, InputValor, Modal, Select } from "@/components/ui";
 import {
@@ -174,7 +175,7 @@ export function ModalTransferir({ contas, onFechar, onSalvo }: { contas: Conta[]
   }
 
   return (
-    <Modal titulo="Transferir entre contas" aberto onFechar={onFechar}>
+    <Modal titulo="Transferir entre contas" icone={<IconeAcao acao="transferir" />} aberto onFechar={onFechar}>
       {ativas.length < 2 ? (
         <p className="text-sm text-slate-600">É preciso ter pelo menos duas contas ativas (tela Bancos).</p>
       ) : (
@@ -317,7 +318,7 @@ export function FormMovimento({
   const titulo =
     modo === "debito" ? "Débito / Pix" : modo === "mensal" ? "Nova despesa mensal" : `${movimento ? "Editar" : "Nova"} ${receita ? "receita" : "despesa"}`;
   return (
-    <Modal titulo={titulo} aberto onFechar={onFechar}>
+    <Modal titulo={titulo} icone={<IconeAcao acao={receita ? "entrada" : "saida"} />} aberto onFechar={onFechar}>
       <form onSubmit={salvar} className="space-y-4">
         <Campo label="Descrição">
           <Input
