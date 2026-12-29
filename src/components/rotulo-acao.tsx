@@ -9,8 +9,8 @@ const ICONES: Record<Acao, ReactNode> = {
       <path d="M2 10h20" />
     </>
   ),
-  saida: <path d="M7 7l10 10M17 8v9H8" />,
-  entrada: <path d="M7 17L17 7M8 7h9v9" />,
+  saida: <path d="M12 5v14M6 13l6 6 6-6" />,
+  entrada: <path d="M12 19V5M6 11l6-6 6 6" />,
   transferir: <path d="M21 17H3M6 10L3 7l3-3M3 7h18M18 20l3-3-3-3" />,
 };
 
