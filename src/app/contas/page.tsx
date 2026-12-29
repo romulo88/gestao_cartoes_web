@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { AppShell, Titulo } from "@/components/app-shell";
 import { ListaContas } from "@/components/lista-contas";
 import { ModalTransferir, NOME_TIPO_CONTA } from "@/components/orcamento";
+import { RotuloAcao } from "@/components/rotulo-acao";
 import { Button, Campo, Cartao, EscolhaCor, Erro, Input, InputValor, Modal, proximaCor, Select } from "@/components/ui";
 import { atualizarConta, carteiraSemUso, Conta, ContaRequest, criarConta, excluirConta, listarContas, TipoConta, unicaCarteira } from "@/lib/api";
 import { brl, hojeIso, lerValor, valorParaInput } from "@/lib/format";
@@ -128,7 +129,7 @@ export default function ContasPage() {
         acoes={
           <>
             <Button variant="secondary" onClick={() => setTransferindo(true)}>
-              ⇄ Transferir
+              <RotuloAcao acao="transferir">Transferir</RotuloAcao>
             </Button>
             <Button onClick={() => abrir("nova")} disabled={(contas?.length ?? 0) >= MAX_CONTAS}>
               + Nova conta

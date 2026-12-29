@@ -6,6 +6,7 @@ import Link from "next/link";
 import { AppShell, Titulo } from "@/components/app-shell";
 import { ChipSituacao, FormMovimento, ModalPagar, ModalTransferir } from "@/components/orcamento";
 import { SeletorMes } from "@/components/seletor-mes";
+import { RotuloAcao } from "@/components/rotulo-acao";
 import { Bolinha, Button, Cartao, Erro } from "@/components/ui";
 import {
   desfazerPagamentoFatura,
@@ -276,13 +277,13 @@ function OrcamentoPageConteudo() {
           <>
             <SeletorMes mes={mes} atual={mesAtual()} onChange={setMes} />
             <Button variant="secondary" onClick={() => setForm({ tipo: "RECEITA", m: null })}>
-              + Receita
+              <RotuloAcao acao="entrada">Receita</RotuloAcao>
             </Button>
             <Button variant="secondary" onClick={() => setForm({ tipo: "DESPESA", m: null })}>
-              + Despesa
+              <RotuloAcao acao="saida">Despesa</RotuloAcao>
             </Button>
             <Button variant="secondary" onClick={() => setTransferindo(true)}>
-              ⇄ Transferir
+              <RotuloAcao acao="transferir">Transferir</RotuloAcao>
             </Button>
           </>
         }
@@ -366,7 +367,7 @@ function OrcamentoPageConteudo() {
               "Receitas",
               dados.receitasRealizado,
               dados.receitasPrevisto,
-              "Nenhuma receita neste mês. Use + Receita (marque “Repetir todo mês” para o salário).",
+              "Nenhuma receita neste mês. Use o botão Receita (marque “Repetir todo mês” para o salário).",
               dados.receitas.map(linhaMovimento),
             )}
             {secao(

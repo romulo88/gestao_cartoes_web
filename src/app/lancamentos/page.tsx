@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { AppShell, Titulo } from "@/components/app-shell";
 import { FormCompra } from "@/components/form-compra";
 import { FormMovimento } from "@/components/orcamento";
+import { RotuloAcao } from "@/components/rotulo-acao";
 import { Bolinha, Button, Cartao, COR_DEBITO, COR_TRANSFERENCIA, Erro, Input, Quadradinho, Select } from "@/components/ui";
 import {
   Compra,
@@ -222,9 +223,11 @@ function LancamentosConteudo() {
       <Titulo
         acoes={
           <>
-            <Button onClick={() => setForm({ aberto: true, compra: null })}>+ Cartão</Button>
+            <Button onClick={() => setForm({ aberto: true, compra: null })}>
+              <RotuloAcao acao="cartao">Cartão</RotuloAcao>
+            </Button>
             <Button variant="secondary" onClick={() => setNovoDebito(true)}>
-              + Débito/Pix
+              <RotuloAcao acao="saida">Débito/Pix</RotuloAcao>
             </Button>
           </>
         }

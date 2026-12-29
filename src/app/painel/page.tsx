@@ -7,6 +7,7 @@ import { FormCompra } from "@/components/form-compra";
 import { FormMovimento, ModalTransferir } from "@/components/orcamento";
 import { PainelVisao } from "@/components/painel-visao";
 import { SeletorMes } from "@/components/seletor-mes";
+import { RotuloAcao } from "@/components/rotulo-acao";
 import { Button, Cartao, Erro } from "@/components/ui";
 import {
   Atividade,
@@ -127,15 +128,17 @@ export default function PainelPage() {
 
       {/* Lançar sem sair do painel: 2x2 no celular, em linha a partir do sm. */}
       <div className="mb-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-        <Button onClick={() => setFormAberto(true)}>+ Cartão</Button>
+        <Button onClick={() => setFormAberto(true)}>
+          <RotuloAcao acao="cartao">Cartão</RotuloAcao>
+        </Button>
         <Button variant="secondary" onClick={() => setMovimento({ tipo: "DESPESA", modo: "debito" })}>
-          + Débito/Pix
+          <RotuloAcao acao="saida">Débito/Pix</RotuloAcao>
         </Button>
         <Button variant="secondary" onClick={() => setMovimento({ tipo: "RECEITA" })}>
-          + Receita
+          <RotuloAcao acao="entrada">Receita</RotuloAcao>
         </Button>
         <Button variant="secondary" onClick={() => setTransferindo(true)}>
-          ⇄ Transferir
+          <RotuloAcao acao="transferir">Transferir</RotuloAcao>
         </Button>
       </div>
 
